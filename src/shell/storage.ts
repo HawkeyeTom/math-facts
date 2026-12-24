@@ -7,7 +7,9 @@
  * to a backup key before starting fresh, so progress is never silently dropped.
  */
 
-export const SCHEMA_VERSION = 1;
+import type { Collection } from './rewards';
+
+export const SCHEMA_VERSION = 2;
 export const SAVE_KEY = 'mathfacts.save';
 export const BACKUP_KEY = 'mathfacts.save.backup';
 
@@ -21,6 +23,8 @@ export interface SaveData {
   settings: {
     muted: boolean;
   };
+  /** Hatched creatures; shared by every game. Added in version 2. */
+  creatures: Collection;
   /** Per-game data, owned by each game module. Keyed by game id. */
   games: Record<string, unknown>;
 }
@@ -38,6 +42,7 @@ export function defaultSave(now: Date): SaveData {
     createdAt: iso,
     profile: { launchCount: 0, lastLaunchAt: iso },
     settings: { muted: false },
+    creatures: {},
     games: {},
   };
 }
@@ -52,23 +57,26 @@ export type LoadResult =
  * Upgrades from older schema versions go here, one step at a time:
  * migrations[1] turns a v1 save into a v2 save, and so on.
  */
-const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
+  1: (old) => ({ ...old, schemaVersion: 2, creatures: {} }),
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isValidV1(value: Record<string, unknown>): boolean {
+function isValid(value: Record<string, unknown>): boolean {
   const profile = value.profile;
   const settings = value.settings;
   return (
-    value.schemaVersion === 1 &&
+    value.schemaVersion === SCHEMA_VERSION &&
     typeof value.createdAt === 'string' &&
     isObject(profile) &&
     typeof profile.launchCount === 'number' &&
     typeof profile.lastLaunchAt === 'string' &&
     isObject(settings) &&
     typeof settings.muted === 'boolean' &&
+    isObject(value.creatures) &&
     isObject(value.games)
   );
 }
@@ -105,7 +113,7 @@ export function parseSave(raw: string | null, now: Date): LoadResult {
     current = step(current);
   }
 
-  if (!isValidV1(current)) {
+  if (!isValid(current)) {
     return { status: 'unreadable', data: defaultSave(now), reason: 'unexpected shape' };
   }
   const data = current as unknown as SaveData;

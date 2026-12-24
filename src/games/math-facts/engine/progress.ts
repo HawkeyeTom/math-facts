@@ -33,13 +33,23 @@ export interface Progress {
   recent: boolean[];
   /** Operations whose warm-up is finished. */
   warmedUp: Op[];
+  /** Fact families whose boss he has beaten, such as `mul:7`. */
+  bossesBeaten: string[];
+  /** Local day of the last finished boss round; at most one a day. */
+  lastBossDay: string;
 }
 
 /** first: right first time. second: right after a hint. missed: the answer had to be shown. */
 export type Outcome = 'first' | 'second' | 'missed';
 export type Bucket = 'known' | 'learning' | 'new';
 
-export const emptyProgress = (): Progress => ({ facts: {}, recent: [], warmedUp: [] });
+export const emptyProgress = (): Progress => ({
+  facts: {},
+  recent: [],
+  warmedUp: [],
+  bossesBeaten: [],
+  lastBossDay: '',
+});
 
 /** Calendar days, not 24-hour periods: 4pm today to 3pm tomorrow is one day. */
 export function localDay(now: Date, plusDays = 0): string {

@@ -6,6 +6,9 @@ import type { GameModule, GameServices } from '../games/types';
 import { mathFacts } from '../games/math-facts';
 import { h, onTap } from '../ui/dom';
 import { createNumPad } from '../ui/numpad';
+import { CREATURES, creatureSvg } from './creatures';
+import { showHatch } from './hatch';
+import { hatch, stageOf } from './rewards';
 import { createSound } from './sound';
 import { browserStorage, createStore, requestPersistence } from './storage';
 
@@ -81,9 +84,15 @@ export function startApp(root: HTMLElement): void {
   }
 
   function mountGame(game: GameModule): () => void {
-    return game.mount(main, gameServices(game), (_result) => {
-      // Step 4: turn results into hatched eggs and creatures here.
-      navigate('#/');
+    return game.mount(main, gameServices(game), (result) => {
+      if (!result) return navigate('#/');
+      cleanup?.();
+      const { hatched, collection } = hatch(store.get().creatures, result.goldenEgg, Math.random);
+      // Saved before the show starts, so closing the tablet now loses nothing.
+      store.update((d) => {
+        d.creatures = collection;
+      });
+      cleanup = showHatch(main, { result, hatched, sound, onAgain: render, onDone: () => navigate('#/') });
     });
   }
 
@@ -98,11 +107,28 @@ export function startApp(root: HTMLElement): void {
       h(
         'section',
         { class: 'screen home' },
-        h('div', { class: 'collection' }, h('p', { class: 'muted' }, 'Your creatures will live here.')),
-        play,
-        check,
+        renderCollection(),
+        h('div', { class: 'home-actions' }, play, check),
       ),
     );
+  }
+
+  function renderCollection(): HTMLElement {
+    const owned = store.get().creatures;
+    const found = CREATURES.filter((c) => (owned[c.id] ?? 0) > 0).length;
+    const title = h('p', { class: 'collection-title' }, `Creatures: ${found} of ${CREATURES.length}`);
+    const slots = CREATURES.map((c) => {
+      const count = owned[c.id] ?? 0;
+      if (count === 0) return h('div', { class: 'slot empty', 'aria-label': 'Not found yet' }, '?');
+      const slot = h('button', { class: `slot ${c.rarity}`, type: 'button', 'aria-label': c.name });
+      slot.innerHTML = creatureSvg(c, stageOf(count));
+      onTap(slot, () => {
+        sound.play('tap', CREATURES.indexOf(c) % 12);
+        title.textContent = c.name;
+      });
+      return slot;
+    });
+    return h('div', { class: 'collection' }, title, h('div', { class: 'slots' }, ...slots));
   }
 
   function renderCheck(): void {

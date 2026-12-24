@@ -48,8 +48,29 @@ describe('parseSave', () => {
   });
 
   it('rejects a save with the right version but the wrong shape', () => {
-    const result = parseSave(JSON.stringify({ schemaVersion: 1, profile: 'x' }), NOW);
+    const result = parseSave(JSON.stringify({ schemaVersion: SCHEMA_VERSION, profile: 'x' }), NOW);
     expect(result.status).toBe('unreadable');
+  });
+});
+
+describe('upgrading a version 1 save', () => {
+  const v1 = {
+    schemaVersion: 1,
+    createdAt: NOW.toISOString(),
+    profile: { launchCount: 4, lastLaunchAt: NOW.toISOString() },
+    settings: { muted: true },
+    games: { 'math-facts': { progress: { facts: { 'mul:7:8': { level: 3 } } } } },
+  };
+  it('keeps everything and adds an empty collection', () => {
+    const result = parseSave(JSON.stringify(v1), NOW);
+    expect(result.status).toBe('migrated');
+    expect(result.data).toEqual({ ...v1, schemaVersion: 2, creatures: {} });
+  });
+  it('saves the upgrade, so the next launch loads it directly', () => {
+    const backend = memoryBackend({ [SAVE_KEY]: JSON.stringify(v1) });
+    expect(createStore(backend, NOW).loadStatus).toBe('migrated');
+    expect(createStore(backend, NOW).loadStatus).toBe('loaded');
+    expect(backend.items.has(BACKUP_KEY)).toBe(false);
   });
 });
 

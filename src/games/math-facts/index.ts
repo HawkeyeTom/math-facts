@@ -1,7 +1,10 @@
 /** Math facts game: plays rounds from the learning engine and saves after every answer. */
 import type { GameModule } from '../types';
 import { h, onTap } from '../../ui/dom';
+import { sparks } from '../../ui/effects';
 import { createNumPad } from '../../ui/numpad';
+import { bossSvg, eggSvg } from '../../shell/creatures';
+import { bossName, isBossBeaten } from './engine/boss';
 import { DEFAULT_SETTINGS } from './engine/facts';
 import { emptyProgress, localDay, type Progress } from './engine/progress';
 import { startRound, submit, type Round, type RoundEvent } from './engine/round';
@@ -21,125 +24,133 @@ export const mathFacts: GameModule = {
   title: 'Math Facts',
   mount(root, services, finish) {
     const settings = DEFAULT_SETTINGS;
-    // Saves from the step 1 placeholder have no progress in them.
-    let progress = services.loadData<Partial<MathFactsData>>()?.progress ?? emptyProgress();
-    let roundsFinished = 0;
+    // Older saves may lack progress, or its newer fields.
+    let progress: Progress = { ...emptyProgress(), ...services.loadData<Partial<MathFactsData>>()?.progress };
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const before = progress;
+    let round = startRound(progress, settings, new Date(), Math.random);
+    let shownAt = 0;
+    let charge = 0;
 
-    const leave = () => finish({ roundsFinished, rewardsEarned: 0 });
-
-    function playRound(): void {
-      const before = progress;
-      let round = startRound(progress, settings, new Date(), Math.random);
-      let shownAt = 0;
-
-      const pips = Array.from({ length: settings.roundLength }, () => h('span', { class: 'pip' }));
-      const streak = h('div', { class: 'streak' });
-      const question = h('div', { class: 'question' });
-      const answer = h('div', { class: 'answer', 'aria-live': 'polite' }, BLANK);
-      const message = h('p', { class: 'message', 'aria-live': 'polite' });
-      const hint = h('div', { class: 'hint' });
-      const stop = h('button', { class: 'btn secondary', type: 'button' }, 'Stop');
-      onTap(stop, leave);
-
-      const pad = createNumPad({
-        maxDigits: 3,
-        onKey: () => services.sound.play('tap'),
-        onChange: (v) => {
-          answer.textContent = v || BLANK;
-        },
-        onSubmit: (v) => answered(Number(v)),
+    const report = () =>
+      finish({
+        win: winFor(round.turns, before, localDay(new Date()), round.boss),
+        goldenEgg: round.boss !== null && isBossBeaten(round.turns),
       });
 
-      const screen = h(
-        'section',
-        { class: 'screen game' },
+    const pips = Array.from({ length: settings.roundLength }, () => h('span', { class: 'pip' }));
+    const streak = h('div', { class: 'streak' });
+    const egg = h('div', { class: 'egg' });
+    egg.innerHTML = eggSvg(false);
+    const boss = h('div', { class: 'boss' });
+    if (round.boss) boss.innerHTML = bossSvg(String(round.boss.n));
+    /** What stands where the hint goes, when no hint is needed. */
+    const backdrop = round.boss ? [boss] : [];
+    const question = h('div', { class: 'question' });
+    const answer = h('div', { class: 'answer', 'aria-live': 'polite' }, BLANK);
+    const message = h('p', { class: 'message', 'aria-live': 'polite' });
+    const hint = h('div', { class: 'hint' });
+    const stop = h('button', { class: 'btn secondary', type: 'button' }, 'Stop');
+    // Stopping in the pause after the last answer must not cost him the egg.
+    onTap(stop, () => (round.done ? report() : finish(null)));
+
+    const pad = createNumPad({
+      maxDigits: 3,
+      onKey: () => services.sound.play('tap'),
+      onChange: (v) => {
+        answer.textContent = v || BLANK;
+      },
+      onSubmit: (v) => answered(Number(v)),
+    });
+
+    const screen = h(
+      'section',
+      { class: 'screen game' },
+      h(
+        'div',
+        { class: 'prompt' },
         h(
           'div',
-          { class: 'prompt' },
-          h('div', { class: 'round-info' }, h('div', { class: 'pips', 'aria-hidden': 'true' }, ...pips), streak),
-          h('div', { class: 'equation' }, question, answer),
-          message,
-          hint,
+          { class: 'round-info' },
+          egg,
+          h('div', { class: 'pips', 'aria-hidden': 'true' }, ...pips),
+          streak,
         ),
-        pad.el,
-        h('div', { class: 'row' }, stop),
-      );
+        h('div', { class: 'equation' }, question, answer),
+        message,
+        hint,
+      ),
+      pad.el,
+      h('div', { class: 'row' }, stop),
+    );
 
-      function showQuestion(): void {
-        screen.dataset.phase = 'try';
-        question.textContent = `${ask(round.question)} =`;
-        message.textContent = opener(round);
-        hint.replaceChildren();
+    function showQuestion(): void {
+      screen.dataset.phase = 'try';
+      question.textContent = `${ask(round.question)} =`;
+      message.textContent = opener(round);
+      hint.replaceChildren(...backdrop);
+      pad.clear();
+      pad.setEnabled(true);
+      shownAt = performance.now();
+    }
+
+    function answered(value: number): void {
+      const asked = round.question;
+      const result = submit(round, progress, value, performance.now() - shownAt, new Date(), Math.random);
+      round = result.round;
+      progress = result.progress;
+      const { event } = result;
+
+      if (event.type === 'hint') {
+        services.sound.play('gentle');
+        const help = hintFor(asked);
+        screen.dataset.phase = 'retry';
+        message.textContent = help.text;
+        hint.replaceChildren(...drawDots(help));
         pad.clear();
-        pad.setEnabled(true);
-        shownAt = performance.now();
+        return;
+      }
+      if (event.type === 'reveal' || event.type === 'copy-again') {
+        services.sound.play('gentle');
+        screen.dataset.phase = 'copy';
+        message.textContent = `It’s ${event.answer}. Type ${event.answer} to keep going.`;
+        pad.clear();
+        return;
       }
 
-      function answered(value: number): void {
-        const asked = round.question;
-        const result = submit(round, progress, value, performance.now() - shownAt, new Date(), Math.random);
-        round = result.round;
-        progress = result.progress;
-        const { event } = result;
-
-        if (event.type === 'hint') {
-          services.sound.play('gentle');
-          const help = hintFor(asked);
-          screen.dataset.phase = 'retry';
-          message.textContent = help.text;
-          hint.replaceChildren(...drawDots(help));
-          pad.clear();
-          return;
-        }
-        if (event.type === 'reveal' || event.type === 'copy-again') {
-          services.sound.play('gentle');
-          screen.dataset.phase = 'copy';
-          message.textContent = `It’s ${event.answer}. Type ${event.answer} to keep going.`;
-          pad.clear();
-          return;
-        }
-
-        // The question is finished: save, celebrate briefly, move on.
-        services.saveData<MathFactsData>({ progress });
-        pad.setEnabled(false);
-        pips[round.turns.length - 1]?.classList.add('on');
-        streak.textContent = round.streak >= 2 ? `⚡ ${round.streak}` : '';
-        screen.dataset.phase = event.type === 'correct' ? 'right' : 'moving-on';
-        message.textContent = praise(event);
-        services.sound.play(event.type === 'correct' ? 'correct' : 'tap');
-        timer = setTimeout(
-          () => {
-            if (!round.done) return showQuestion();
-            roundsFinished += 1;
-            showSummary(winFor(round.turns, before, localDay(new Date())));
-          },
-          event.type === 'correct' ? RIGHT_PAUSE_MS : MOVE_ON_PAUSE_MS,
-        );
-      }
-
-      root.replaceChildren(screen);
-      showQuestion();
+      // The question is finished: save, celebrate briefly, move on.
+      services.saveData<MathFactsData>({ progress });
+      pad.setEnabled(false);
+      pips[round.turns.length - 1]?.classList.add('on');
+      const right = event.type === 'correct';
+      screen.dataset.phase = right ? 'right' : 'moving-on';
+      message.textContent = praise(event);
+      if (right) celebrate(event);
+      else services.sound.play('tap');
+      timer = setTimeout(() => (round.done ? report() : showQuestion()), right ? RIGHT_PAUSE_MS : MOVE_ON_PAUSE_MS);
     }
 
-    function showSummary(win: string): void {
-      services.sound.play('fanfare');
-      const again = h('button', { class: 'btn', type: 'button' }, 'Play again');
-      onTap(again, playRound);
-      const done = h('button', { class: 'btn secondary', type: 'button' }, 'Done');
-      onTap(done, leave);
-      root.replaceChildren(
-        h(
-          'section',
-          { class: 'screen summary' },
-          h('h1', {}, 'Round finished!'),
-          h('p', { class: 'win' }, win),
-          h('div', { class: 'row' }, again, done),
-        ),
-      );
+    function celebrate(event: Extract<RoundEvent, { type: 'correct' }>): void {
+      charge += 1;
+      egg.style.setProperty('--charge', String(charge / settings.roundLength));
+      restart(egg, 'bump');
+      hint.replaceChildren(...backdrop);
+      boss.style.setProperty('--health', String(1 - charge / settings.roundLength));
+      restart(boss, 'bump');
+      if (event.comeback) services.sound.play('comeback');
+      else services.sound.play('correct', event.outcome === 'first' ? climb(round.streak) : 0);
+
+      if (event.outcome !== 'first') return;
+      const heat = heatOf(round.streak);
+      screen.dataset.heat = String(heat);
+      streak.textContent = round.streak >= 2 ? `⚡ ${round.streak}` : '';
+      if (heat > 0 || event.comeback) hint.append(sparks(4 + heat * 4));
     }
 
-    playRound();
+    root.replaceChildren(screen);
+    if (round.boss) services.sound.play('boss');
+    showQuestion();
+
     return () => {
       clearTimeout(timer);
       root.replaceChildren();
@@ -147,9 +158,24 @@ export const mathFacts: GameModule = {
   },
 };
 
+const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
+/** Each answer in a streak sounds one note higher, up to an octave. */
+const climb = (streak: number) => SCALE[Math.min(streak, SCALE.length) - 1] ?? 0;
+
+/** How excited the screen gets, 0 to 3. */
+const heatOf = (streak: number) => (streak >= 9 ? 3 : streak >= 6 ? 2 : streak >= 3 ? 1 : 0);
+
+/** Replay a one-shot CSS animation. */
+function restart(el: HTMLElement, name: string): void {
+  el.classList.remove(name);
+  void el.offsetWidth;
+  el.classList.add(name);
+}
+
 function opener(round: Round): string {
   if (round.isComeback) return 'Comeback chance!';
   if (round.turns.length > 0) return '';
+  if (round.boss) return `Boss round: ${bossName(round.boss)}! Every right answer shrinks the boss.`;
   return round.warmup ? 'Warm-up round. Let’s see what you know!' : 'Here we go!';
 }
 

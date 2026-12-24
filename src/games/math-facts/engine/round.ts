@@ -6,6 +6,7 @@
  * The UI shows `round.question`, times the first try, passes each typed answer
  * to `submit`, and saves the progress that comes back.
  */
+import { bossFor, bossKeys, isBossBeaten, type Boss } from './boss';
 import { factKeys, questionFor, tierOf, type FactKey, type Op, type Question, type Settings, type Tier } from './facts';
 import {
   addResult,
@@ -39,6 +40,8 @@ export interface Round {
   settings: Settings;
   /** Set when this round is the warm-up for an operation. */
   warmup: Op | null;
+  /** Set when this round is all about one fact family. */
+  boss: Boss | null;
   turns: Turn[];
   question: Question;
   bucket: Bucket;
@@ -72,9 +75,11 @@ interface Pick {
 
 export function startRound(progress: Progress, settings: Settings, now: Date, rng: Rng): Round {
   if (factKeys(settings).length === 0) throw new Error('No facts match these settings');
+  const warmup = settings.ops.find((op) => !progress.warmedUp.includes(op)) ?? null;
   const blank: Round = {
     settings,
-    warmup: settings.ops.find((op) => !progress.warmedUp.includes(op)) ?? null,
+    warmup,
+    boss: warmup ? null : bossFor(progress, settings, now),
     turns: [],
     question: questionFor(factKeys(settings)[0]!),
     bucket: 'new',
@@ -159,6 +164,14 @@ function finishTurn(
       recent: addResult(progress.recent, !missed),
     };
   }
+  if (next.done && round.boss) {
+    const { id } = round.boss;
+    updated = {
+      ...updated,
+      lastBossDay: localDay(now),
+      bossesBeaten: isBossBeaten(turns) ? [...updated.bossesBeaten, id] : updated.bossesBeaten,
+    };
+  }
   return { round: next.done ? next : ask(next, updated, now, rng), progress: updated };
 }
 
@@ -189,7 +202,7 @@ function ask(round: Round, progress: Progress, now: Date, rng: Rng): Round {
 
 function pickNormal(round: Round, progress: Progress, now: Date, rng: Rng): Pick {
   const { turns, settings } = round;
-  const pool = unasked(factKeys(settings), turns);
+  const pool = unasked(round.boss ? bossKeys(round.boss, settings) : factKeys(settings), turns);
   const fresh = (key: FactKey): Pick => ({ key, flipped: nextOrder(key, progress), comeback: false });
 
   const opening = turns.length === 0;

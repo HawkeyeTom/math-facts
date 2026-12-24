@@ -12,18 +12,21 @@ export interface GameServices {
   saveData<T>(data: T): void;
 }
 
-export interface GameResult {
-  roundsFinished: number;
-  /** Egg hatches earned this session. Rewards arrive in step 4. */
-  rewardsEarned: number;
+/** One finished round. The shell hatches an egg for it, whatever the score. */
+export interface RoundResult {
+  /** One specific good thing to tell the player. */
+  win: string;
+  /** A golden egg holds a scarcer creature. */
+  goldenEgg: boolean;
 }
 
 export interface GameModule {
   id: string;
   title: string;
   /**
-   * Render into `root`. Call `finish` when the player is done.
+   * Render into `root`. Call `finish` once, when a round ends,
+   * or with null if the player stops early.
    * Returns a cleanup function the shell calls when leaving the game.
    */
-  mount(root: HTMLElement, services: GameServices, finish: (result: GameResult) => void): () => void;
+  mount(root: HTMLElement, services: GameServices, finish: (result: RoundResult | null) => void): () => void;
 }

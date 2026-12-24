@@ -1,4 +1,5 @@
 /** One specific, true, good thing to say at the end of a round, whatever the score. */
+import { bossName, isBossBeaten, type Boss } from './engine/boss';
 import { questionFor, tierOf, type FactKey } from './engine/facts';
 import { FAST_MS, type Progress } from './engine/progress';
 import type { Turn } from './engine/round';
@@ -8,7 +9,11 @@ const fact = (key: FactKey) => ask(questionFor(key));
 const seconds = (ms: number) => Math.max(1, Math.round(ms / 1000));
 const plural = (n: number) => `${n} second${n === 1 ? '' : 's'}`;
 
-export function winFor(turns: Turn[], before: Progress, today: string): string {
+export function winFor(turns: Turn[], before: Progress, today: string, boss: Boss | null = null): string {
+  if (boss && isBossBeaten(turns)) {
+    const right = turns.filter((t) => t.outcome === 'first').length;
+    return `You beat the boss of ${bossName(boss)}! ${right} of ${turns.length} right on the first try.`;
+  }
   const comeback = turns.find((t) => t.comeback && t.outcome === 'first');
   if (comeback) return `Comeback! ${fact(comeback.key)} was tricky, and then you got it.`;
 

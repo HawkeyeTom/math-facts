@@ -29,6 +29,15 @@ describe('the end-of-round win', () => {
     const turns = ['mul:1:3', 'mul:7:8', 'mul:2:12'].map((k) => turn(k, 'first', 2000, { bucket: 'new' }));
     expect(winFor(turns, emptyProgress(), today)).toBe('You got 7 × 8 the very first time you saw it here.');
   });
+  it('celebrates a beaten boss, and never mentions losing to one', () => {
+    const boss = { id: 'mul:7', op: 'mul', n: 7 } as const;
+    const right = turn('mul:7:8', 'first');
+    const wrong = turn('mul:7:9', 'missed');
+    expect(winFor([right, right, right, wrong], emptyProgress(), today, boss)).toBe(
+      'You beat the boss of the 7s! 3 of 4 right on the first try.',
+    );
+    expect(winFor([right, wrong, wrong, wrong], emptyProgress(), today, boss)).toBe('You got 7 × 8 in 2 seconds.');
+  });
   it('stays positive and true when everything was wrong', () => {
     const win = winFor([turn('mul:6:7', 'missed'), turn('mul:6:8', 'missed')], emptyProgress(), today);
     expect(win).toBe('You practiced 2 tricky facts and finished the whole round.');

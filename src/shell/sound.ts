@@ -5,10 +5,11 @@
  * so the context is created and resumed on the first tap anywhere.
  */
 
-export type SoundName = 'tap' | 'correct' | 'gentle' | 'fanfare';
+export type SoundName = 'tap' | 'correct' | 'gentle' | 'fanfare' | 'comeback' | 'crack' | 'hatch' | 'rare' | 'boss';
 
 export interface SoundService {
-  play(name: SoundName): void;
+  /** `semitones` raises the pitch, so a streak can climb. */
+  play(name: SoundName, semitones?: number): void;
   readonly muted: boolean;
   setMuted(muted: boolean): void;
   /** True once the browser has let audio start. */
@@ -33,6 +34,36 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { freq: 659, start: 0.12, dur: 0.12, type: 'triangle' },
     { freq: 784, start: 0.24, dur: 0.12, type: 'triangle' },
     { freq: 1047, start: 0.36, dur: 0.3, type: 'triangle' },
+  ],
+  comeback: [
+    { freq: 523, start: 0, dur: 0.1, type: 'triangle' },
+    { freq: 784, start: 0.09, dur: 0.1, type: 'triangle' },
+    { freq: 1319, start: 0.18, dur: 0.25, type: 'triangle' },
+  ],
+  crack: [
+    { freq: 1500, start: 0, dur: 0.03, type: 'square', gain: 0.08 },
+    { freq: 900, start: 0.04, dur: 0.04, type: 'square', gain: 0.08 },
+  ],
+  hatch: [
+    { freq: 392, start: 0, dur: 0.1, type: 'triangle' },
+    { freq: 523, start: 0.1, dur: 0.1, type: 'triangle' },
+    { freq: 659, start: 0.2, dur: 0.1, type: 'triangle' },
+    { freq: 784, start: 0.3, dur: 0.1, type: 'triangle' },
+    { freq: 1047, start: 0.4, dur: 0.35, type: 'triangle' },
+    { freq: 1319, start: 0.4, dur: 0.35, type: 'sine', gain: 0.15 },
+  ],
+  rare: [
+    { freq: 523, start: 0, dur: 0.12, type: 'triangle' },
+    { freq: 659, start: 0.1, dur: 0.12, type: 'triangle' },
+    { freq: 880, start: 0.2, dur: 0.12, type: 'triangle' },
+    { freq: 1175, start: 0.3, dur: 0.12, type: 'triangle' },
+    { freq: 1568, start: 0.4, dur: 0.5, type: 'triangle' },
+    { freq: 1976, start: 0.5, dur: 0.5, type: 'sine', gain: 0.15 },
+  ],
+  boss: [
+    { freq: 196, start: 0, dur: 0.18, type: 'triangle' },
+    { freq: 233, start: 0.2, dur: 0.18, type: 'triangle' },
+    { freq: 294, start: 0.4, dur: 0.35, type: 'triangle' },
   ],
 };
 
@@ -69,7 +100,7 @@ export function createSound(initialMuted: boolean, onMutedChange: (muted: boolea
   window.addEventListener('touchend', unlock, true);
 
   return {
-    play(name) {
+    play(name, semitones = 0) {
       if (muted) return;
       const c = getContext();
       if (!c || c.state !== 'running') return;
@@ -78,7 +109,7 @@ export function createSound(initialMuted: boolean, onMutedChange: (muted: boolea
         const osc = c.createOscillator();
         const gain = c.createGain();
         osc.type = note.type ?? 'sine';
-        osc.frequency.value = note.freq;
+        osc.frequency.value = note.freq * 2 ** (semitones / 12);
         const peak = note.gain ?? 0.25;
         const start = t0 + note.start;
         const end = start + note.dur;
