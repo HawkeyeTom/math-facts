@@ -150,7 +150,10 @@ button,
 }
 .small-link {
   color: var(--muted);
-  padding: 20px; /* keeps the tap area large */
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 20px;
   font-size: 1rem;
 }
 
