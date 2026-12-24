@@ -7,3 +7,10 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 const root = document.getElementById('app');
 if (root) startApp(root);
+
+// Browsers allow this only on https and localhost, so the Wi-Fi dev address stays online-only.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+    // The game still works online; "Tablet check" shows that offline is not ready.
+  });
+}

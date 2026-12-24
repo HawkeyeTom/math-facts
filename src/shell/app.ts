@@ -157,6 +157,7 @@ export function startApp(root: HTMLElement): void {
       row('Persistent storage', persisted === null ? 'not supported / unknown' : persisted ? 'granted' : 'not granted');
       row('Screen', `${window.innerWidth} × ${window.innerHeight} · ${matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape'} · ${window.devicePixelRatio}x`);
       row('Installed', matchMedia('(display-mode: standalone)').matches ? 'yes (home screen)' : 'no (in browser)');
+      row('Works offline', navigator.serviceWorker?.controller ? 'yes' : 'not yet: needs the https page, opened once online');
       row('Sound', sound.unlocked ? (sound.muted ? 'muted' : 'on') : 'tap anywhere to enable');
       row('Browser', navigator.userAgent);
     };

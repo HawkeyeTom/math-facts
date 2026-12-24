@@ -2,6 +2,7 @@
   "name": "Math Facts",
   "short_name": "Math Facts",
   "description": "Get fast at math facts and hatch creatures.",
+  "id": "/math-facts/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

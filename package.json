@@ -2,7 +2,7 @@
   "name": "math-facts",
   "version": "0.1.0",
   "private": true,
-  "description": "A math facts game for tablets. Static site, works offline (from step 6).",
+  "description": "A math facts game for tablets. Static site, works offline.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
