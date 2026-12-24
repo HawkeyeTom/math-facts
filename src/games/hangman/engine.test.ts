@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BALLOONS, guess, lettersIn, nextHint, pickPhrase, startPuzzle, statusOf, takeHint } from './engine';
+import {
+  BALLOONS, guess, isReady, lettersIn, lineLength, nextHint, pickPhrase, startPuzzle, statusOf, takeHint, typeInto,
+} from './engine';
 import { CATEGORIES, PHRASES } from './phrases';
 
 const puzzle = startPuzzle({ text: "BEE'S KNEES", clue: 'Great', category: 'Test' });
@@ -57,6 +59,30 @@ describe('hints', () => {
     const nearly = { ...play('ZQXWVU'), clueShown: true };
     expect(nextHint(nearly)).toBeNull();
     expect(takeHint(nearly, Math.random)).toBe(nearly);
+  });
+});
+
+describe('two players', () => {
+  const type = (keys: string) => [...keys].reduce(typeInto, '');
+  it('ignores leading and double spaces', () => {
+    expect(type('  MY  DOG')).toBe('MY DOG');
+  });
+  it('stops at 24 characters, and at 13 in one word', () => {
+    expect(type('ABCDEF '.repeat(5))).toHaveLength(24);
+    expect(type('A'.repeat(20) + ' B')).toBe('A'.repeat(13) + ' B');
+  });
+  it('needs two different letters', () => {
+    expect([isReady(''), isReady('AAA'), isReady('NO')]).toEqual([false, false, true]);
+  });
+  it('goes straight to letter hints, since there is no clue', () => {
+    const typed = startPuzzle({ text: 'MY DOG', clue: '', category: '' });
+    expect(nextHint(typed)).toBe('letter');
+    expect(takeHint(typed, Math.random)).toMatchObject({ popped: 1, clueShown: false });
+  });
+  it('finds the line length that keeps a phrase to three lines', () => {
+    expect(lineLength('MY DOG', 3)).toBe(3);
+    expect(lineLength('ABCDEF ABCDEF ABCDE ABCD', 3)).toBe(10);
+    expect(lineLength('A B C D E F G H I J K L', 3)).toBe(7);
   });
 });
 

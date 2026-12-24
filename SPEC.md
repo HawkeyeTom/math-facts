@@ -87,8 +87,9 @@ Just for fun: no eggs, always open.
   been used up.
 - Hints: the first is a free clue. After that a hint reveals a letter and pops a
   balloon, but never the last one.
-- Two players (next): one types a phrase of up to about 24 letters on a hidden
-  screen, passes the tablet, and the other guesses. Typed phrases are not saved.
+- Two players: one types a phrase of up to 24 characters, hides it and passes the
+  tablet, and the other guesses. There is no clue, so every hint is a letter for
+  a balloon. Typed phrases are not saved.
 
 ## Ideas for later (do not build yet)
 - A spelling and grammar game based on what he is working on in school

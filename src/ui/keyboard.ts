@@ -8,7 +8,11 @@ export interface Keyboard {
   setEnabled(on: boolean): void;
 }
 
-export function createKeyboard(onLetter: (letter: string) => void): Keyboard {
+/** Pass `typing` to add Space and Delete, for writing a phrase instead of guessing one. */
+export function createKeyboard(
+  onLetter: (letter: string) => void,
+  typing?: { onSpace: () => void; onDelete: () => void },
+): Keyboard {
   let enabled = true;
   const keys = new Map(
     [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((letter) => {
@@ -19,8 +23,14 @@ export function createKeyboard(onLetter: (letter: string) => void): Keyboard {
       return [letter, key] as const;
     }),
   );
+  const extra = (label: string, name: string, action: () => void) => {
+    const key = h('button', { class: 'letter extra', type: 'button', 'aria-label': name }, label);
+    onTap(key, action);
+    return key;
+  };
+  const extras = typing ? [extra('space', 'Space', typing.onSpace), extra('⌫', 'Delete', typing.onDelete)] : [];
   return {
-    el: h('div', { class: 'keyboard' }, ...keys.values()),
+    el: h('div', { class: 'keyboard' }, ...keys.values(), ...extras),
     mark: (letter, as) => keys.get(letter)?.classList.add(as),
     setEnabled: (on) => {
       enabled = on;

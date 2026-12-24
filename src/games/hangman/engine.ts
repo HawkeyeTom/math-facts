@@ -11,6 +11,9 @@ export interface Puzzle {
   clueShown: boolean;
 }
 
+export const MAX_TYPED = 24;
+export const MAX_WORD = 13;
+
 export type Status = 'playing' | 'solved' | 'landed';
 
 export const startPuzzle = (phrase: Phrase): Puzzle => ({ phrase, tried: [], popped: 0, clueShown: false });
@@ -30,10 +33,10 @@ export function guess(p: Puzzle, letter: string): Puzzle {
   return { ...p, tried: [...p.tried, letter], popped: p.popped + (right ? 0 : 1) };
 }
 
-/** The first hint is the clue, free. After that a hint costs a balloon, but never the last one. */
+/** The first hint is the clue, free, if there is one. After that a hint costs a balloon, but never the last one. */
 export function nextHint(p: Puzzle): 'clue' | 'letter' | null {
   if (statusOf(p) !== 'playing') return null;
-  if (!p.clueShown) return 'clue';
+  if (p.phrase.clue && !p.clueShown) return 'clue';
   return p.popped < BALLOONS - 1 ? 'letter' : null;
 }
 
@@ -44,6 +47,33 @@ export function takeHint(p: Puzzle, rng: () => number): Puzzle {
   const left = hidden(p);
   const letter = left[Math.floor(rng() * left.length)]!;
   return { ...p, tried: [...p.tried, letter], popped: p.popped + 1 };
+}
+
+/** Adds a letter or space to a typed phrase, or returns it unchanged where that would not fit. */
+export function typeInto(text: string, char: string): string {
+  if (text.length >= MAX_TYPED) return text;
+  const word = text.slice(text.lastIndexOf(' ') + 1);
+  if (char === ' ') return word === '' ? text : `${text} `;
+  return word.length >= MAX_WORD ? text : text + char;
+}
+
+/** A single letter is not much of a puzzle. */
+export const isReady = (text: string): boolean => lettersIn(text).length >= 2;
+
+/** The shortest line, in characters, that fits the text in `lines` lines without splitting a word. */
+export function lineLength(text: string, lines: number): number {
+  const words = text.split(' ').map((w) => w.length);
+  for (let limit = Math.max(...words); ; limit++) {
+    let used = 1;
+    let at = 0;
+    for (const w of words) {
+      if (at > 0 && at + 1 + w > limit) {
+        used++;
+        at = w;
+      } else at += (at > 0 ? 1 : 0) + w;
+    }
+    if (used <= lines) return limit;
+  }
 }
 
 /** Prefers phrases he has not had. Once a category runs out, it starts over. */

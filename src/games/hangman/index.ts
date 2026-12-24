@@ -1,11 +1,15 @@
-/** Hangman for one player: guess the phrase before the balloons run out. No eggs; it is just for fun. */
+/** Hangman: guess the phrase before the balloons run out, alone or against a friend. No eggs; it is just for fun. */
 import type { GameModule } from '../types';
 import { h, onTap } from '../../ui/dom';
 import { sparks } from '../../ui/effects';
 import { createKeyboard } from '../../ui/keyboard';
-import { BALLOONS, guess, nextHint, pickPhrase, startPuzzle, statusOf, takeHint, type Puzzle } from './engine';
-import { CATEGORIES, PHRASES } from './phrases';
+import {
+  BALLOONS, guess, isReady, lineLength, nextHint, pickPhrase, startPuzzle, statusOf, takeHint, typeInto, type Puzzle,
+} from './engine';
+import { CATEGORIES, PHRASES, type Phrase } from './phrases';
 import { balloonSvg } from './picture';
+
+const BLANK = '\u00a0';
 
 interface HangmanData {
   /** Phrases already played, oldest first. */
@@ -44,6 +48,10 @@ export const hangman: GameModule = {
             { class: 'choices' },
             tapButton('Surprise me!', 'btn', choose(null)),
             ...CATEGORIES.map((c) => tapButton(c, 'btn secondary', choose(c))),
+            tapButton('2 players', 'btn friends', () => {
+              sound.play('tap');
+              typePhrase();
+            }),
           ),
           tapButton('Back', 'btn secondary', () => finish(null)),
         ),
@@ -53,12 +61,79 @@ export const hangman: GameModule = {
     function playPhrase(category: string | null): void {
       const picked = pickPhrase(PHRASES, category, readData(services.loadData()).used, Math.random);
       services.saveData<HangmanData>({ used: picked.used });
+      play(picked.phrase, () => [
+        tapButton('Next', 'btn', () => playPhrase(category)),
+        tapButton('Categories', 'btn secondary', chooseCategory),
+      ]);
+    }
+
+    /** Player 1 writes the phrase. It is never saved. */
+    function typePhrase(): void {
+      let typed = '';
+      const shown = h('div', { class: 'typed', 'aria-live': 'polite' });
+      const message = h('p', { class: 'message' });
+      const change = (next: string) => {
+        sound.play('tap');
+        const full = next === typed;
+        typed = next;
+        draw();
+        if (full && typed !== '') message.textContent = 'That’s as long as it can get.';
+      };
+      const keyboard = createKeyboard((letter) => change(typeInto(typed, letter)), {
+        onSpace: () => {
+          // A second space in a row does nothing, and is not worth a message.
+          if (typed !== '' && !typed.endsWith(' ')) change(typeInto(typed, ' '));
+        },
+        onDelete: () => {
+          if (typed !== '') change(typed.slice(0, -1));
+        },
+      });
+      const ready = tapButton('Hide it', 'btn', () => {
+        if (!isReady(typed)) return;
+        sound.play('tap');
+        passTablet({ text: typed.trim(), clue: '', category: '2 players' });
+      });
+      function draw(): void {
+        shown.textContent = typed || BLANK;
+        message.textContent = 'Real words only, and check your spelling!';
+        ready.toggleAttribute('disabled', !isReady(typed));
+      }
+      draw();
+      root.replaceChildren(
+        h(
+          'section',
+          { class: 'screen hangman typing' },
+          h('div', { class: 'board' }, h('h1', {}, 'Player 1: type a word or phrase'), h('p', { class: 'muted' }, 'Player 2, no peeking!'), shown, message),
+          h('div', { class: 'controls' }, keyboard.el, h('div', { class: 'row' }, ready, tapButton('Back', 'btn secondary', chooseCategory))),
+        ),
+      );
+    }
+
+    function passTablet(phrase: Phrase): void {
+      root.replaceChildren(
+        h(
+          'section',
+          { class: 'screen pass' },
+          h('h1', {}, 'Pass the tablet to player 2'),
+          h('p', { class: 'muted' }, 'The phrase is hidden.'),
+          tapButton('I’m ready to guess', 'btn', () => {
+            sound.play('tap');
+            play(phrase, () => [
+              tapButton('Swap and play again', 'btn', typePhrase),
+            ]);
+          }),
+        ),
+      );
+    }
+
+    /** `after` makes the buttons offered at the end, besides Done. */
+    function play(phrase: Phrase, after: () => HTMLElement[]): void {
       const friend = services.companion();
-      let puzzle = startPuzzle(picked.phrase);
+      let puzzle = startPuzzle(phrase);
       const { text, clue } = puzzle.phrase;
 
       const picture = h('div', { class: 'balloons' });
-      const words = h('div', { class: 'phrase', style: `--longest:${Math.max(...text.split(' ').map((w) => w.length))}` });
+      const words = h('div', { class: 'phrase', style: `--line:${lineLength(text, 3)}` });
       const message = h('p', { class: 'message', 'aria-live': 'polite' });
       const actions = h('div', { class: 'row' });
       const keyboard = createKeyboard((letter) => {
@@ -105,8 +180,7 @@ export const hangman: GameModule = {
         if (solved) picture.append(sparks(16));
         screen.dataset.end = solved ? 'solved' : 'landed';
         actions.replaceChildren(
-          tapButton('Next', 'btn', () => playPhrase(category)),
-          tapButton('Categories', 'btn secondary', chooseCategory),
+          ...after(),
           tapButton('Done', 'btn secondary', () => finish(null)),
         );
       }
@@ -115,7 +189,7 @@ export const hangman: GameModule = {
       const screen = h(
         'section',
         { class: 'screen hangman' },
-        h('div', { class: 'board' }, h('p', { class: 'category' }, picked.phrase.category), picture, words, message),
+        h('div', { class: 'board' }, h('p', { class: 'category' }, phrase.category), picture, words, message),
         h('div', { class: 'controls' }, keyboard.el, actions),
       );
       message.textContent = `Guess the letters to keep ${friend.name} in the air!`;
@@ -137,7 +211,7 @@ function drawWords(puzzle: Puzzle, showAll: boolean): HTMLElement[] {
       ...[...word].map((c) => {
         if (!/[A-Z]/.test(c)) return h('span', { class: 'mark' }, c);
         const found = puzzle.tried.includes(c);
-        return h('span', { class: `tile ${found ? '' : showAll ? 'missed' : 'blank'}` }, found || showAll ? c : '\u00a0');
+        return h('span', { class: `tile ${found ? '' : showAll ? 'missed' : 'blank'}` }, found || showAll ? c : BLANK);
       }),
     ),
   );
