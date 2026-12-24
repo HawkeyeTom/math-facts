@@ -53,7 +53,8 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 - Track per fact: attempts, first-try correct, recent response times,
   level (0-5), next due date
 - 7 x 8 and 8 x 7 share a level but both orders are shown
-- First-try correct in under about 4 seconds: up a level
+- First-try correct in under about 4 seconds: up a level, but only when the
+  fact is due, so a level means it was remembered over time
 - Correct but slow, or correct after a hint: level stays the same
 - Missed twice: down one level
 - Higher levels come back less often (same day, 1, 3, 7, 14 days)

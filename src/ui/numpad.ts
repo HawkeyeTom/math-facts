@@ -14,11 +14,14 @@ export interface NumPad {
   el: HTMLElement;
   value(): string;
   clear(): void;
+  /** While off, taps do nothing. */
+  setEnabled(on: boolean): void;
 }
 
 export function createNumPad(opts: NumPadOptions = {}): NumPad {
   const maxDigits = opts.maxDigits ?? 3;
   let value = '';
+  let enabled = true;
 
   const set = (next: string) => {
     value = next;
@@ -28,6 +31,7 @@ export function createNumPad(opts: NumPadOptions = {}): NumPad {
   const key = (label: string, cls: string, action: () => void, aria?: string) => {
     const b = h('button', { class: `key ${cls}`, type: 'button', 'aria-label': aria ?? label }, label);
     onTap(b, () => {
+      if (!enabled) return;
       opts.onKey?.();
       action();
     });
@@ -53,5 +57,8 @@ export function createNumPad(opts: NumPadOptions = {}): NumPad {
     el,
     value: () => value,
     clear: () => set(''),
+    setEnabled: (on) => {
+      enabled = on;
+    },
   };
 }

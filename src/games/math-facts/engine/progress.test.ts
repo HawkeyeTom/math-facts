@@ -41,6 +41,16 @@ describe('levels', () => {
     expect(recordAnswer(at(2), 'first', 4000, now).level).toBe(2);
     expect(recordAnswer(at(2), 'second', 1000, now).level).toBe(2);
   });
+  it('does not go up before the fact is due, and keeps its due date', () => {
+    const early = { ...at(2), dueDay: '2026-12-31' };
+    expect(recordAnswer(early, 'first', 1000, now)).toMatchObject({ level: 2, dueDay: '2026-12-31', attempts: 1 });
+    expect(recordAnswer(early, 'missed', 1000, now)).toMatchObject({ level: 1, dueDay: '2026-12-30' });
+  });
+  it('reaches at most level 2 on the first day', () => {
+    let r = at(0);
+    for (let i = 0; i < 6; i++) r = recordAnswer(r, 'first', 1000, now);
+    expect(r).toMatchObject({ level: 2, dueDay: '2026-12-31' });
+  });
   it('goes down one when missed twice', () => {
     expect(recordAnswer(at(2), 'missed', 1000, now).level).toBe(1);
   });

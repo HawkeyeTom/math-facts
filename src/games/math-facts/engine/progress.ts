@@ -76,6 +76,10 @@ export function recordAnswer(
   now: Date,
 ): FactRecord {
   const old = record ?? newRecord(0, now);
+  if (outcome === 'first' && old.dueDay > localDay(now)) {
+    // Early practice is welcome but proves nothing about remembering, so it changes no level or date.
+    return logAttempt(old, outcome, ms, now);
+  }
   let level = old.level;
   if (outcome === 'first' && ms < FAST_MS) level = Math.min(MAX_LEVEL, level + 1);
   if (outcome === 'missed') level = Math.max(0, level - 1);

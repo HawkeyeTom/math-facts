@@ -218,9 +218,101 @@ button,
   color: var(--muted);
 }
 
+/* Playing a round */
+.game {
+  --hint-h: 20vh;
+  --hint-w: min(84vw, 420px);
+  gap: 14px;
+}
+.round-info {
+  display: flex;
+  height: 28px; /* fixed, so the pad stays put when the streak appears */
+  align-items: center;
+  gap: 16px;
+}
+.pips {
+  display: flex;
+  gap: 6px;
+}
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--key-shadow);
+}
+.pip.on {
+  background: var(--brand);
+}
+.streak {
+  min-width: 3.5em;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--brand);
+}
+.equation {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-size: clamp(2.5rem, 9vmin, 5rem);
+  white-space: nowrap;
+}
+.equation .question,
+.equation .answer {
+  font-size: inherit;
+}
+.equation .answer {
+  min-width: 2.2ch;
+}
+.game .message {
+  min-height: 3em; /* two lines, so the pad never moves */
+  max-width: var(--hint-w);
+  text-align: center;
+}
+.game[data-phase='right'] .answer {
+  color: var(--go);
+  border-color: var(--go);
+  animation: pop 260ms ease-out;
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.18);
+  }
+}
+.hint {
+  height: var(--hint-h);
+  width: var(--hint-w);
+  display: grid;
+  place-items: center;
+}
+.dots {
+  --cell: min(24px, var(--hint-h) / var(--rows), var(--hint-w) / var(--cols));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+}
+.dot {
+  margin: 12%;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.dot.extra {
+  background: var(--go);
+}
+
+/* End of a round */
+.summary .win {
+  max-width: 20em;
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* Landscape: put the pad beside the question */
 @media (orientation: landscape) and (min-width: 700px) {
   .screen.game {
+    --hint-w: min(50vw, 420px);
+    --hint-h: min(30vh, 100vh - 380px);
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-rows: 1fr auto;
@@ -260,7 +352,8 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn.play {
-    animation: none;
+  .btn.play,
+  .game .answer {
+    animation: none !important;
   }
 }
