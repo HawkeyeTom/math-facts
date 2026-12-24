@@ -7,9 +7,20 @@ export interface Hint {
   dots?: { count: number; perRow: number; extraFrom: number };
 }
 
-export const SYMBOL = { mul: '×', div: '÷', add: '+', sub: '−' } as const;
+export const SYMBOL = { mul: '×', div: '÷', add: '+', sub: '−', gap: '×' } as const;
 
-export const ask = (q: Question): string => `${q.left} ${SYMBOL[q.op]} ${q.right}`;
+/** The question in words for the parent page and the end of a round: 7 × 8, or 7 × ? = 56. */
+export function ask(q: Question): string {
+  if (q.op !== 'gap') return `${q.left} ${SYMBOL[q.op]} ${q.right}`;
+  const { before, after } = aroundAnswer(q);
+  return `${before} ? ${after}`.trim();
+}
+
+/** What goes on each side of the answer box. */
+export function aroundAnswer(q: Question): { before: string; after: string } {
+  if (q.op !== 'gap') return { before: `${ask(q)} =`, after: '' };
+  return q.flipped ? { before: '', after: `× ${q.left} = ${q.right}` } : { before: `${q.left} ×`, after: `= ${q.right}` };
+}
 
 export function hintFor(q: Question): Hint {
   switch (q.op) {
@@ -22,6 +33,10 @@ export function hintFor(q: Question): Hint {
       };
     case 'add':
       return addHint(q.left, q.right);
+    case 'gap':
+      if (q.right === 0) return { text: `${q.left} times something makes nothing at all.` };
+      if (q.left === 1) return { text: `Just one group makes ${q.right}. How big is it?`, dots: grid(1, q.right) };
+      return { text: `Count by ${q.left}s until you reach ${q.right}. How many ${q.left}s is that?`, dots: grid(q.answer, q.left) };
     case 'sub':
       return { text: `Think ${q.right} + ? = ${q.left}` };
   }

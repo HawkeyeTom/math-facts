@@ -49,6 +49,8 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 ## Learning engine
 - Operations: multiplication on by default; division, addition and
   subtraction can be switched on by a parent
+- Missing numbers (7 x ? = 56) can be switched on too. Each has its own level
+  and appears only once he knows the multiplication fact behind it
 - Range: 0-12, adjustable
 - Track per fact: attempts, first-try correct, recent response times,
   level (0-5), next due date
@@ -94,8 +96,21 @@ Just for fun: no eggs, always open.
   tablet, and the other guesses. There is no clue, so every hint is a letter for
   a balloon. Typed phrases are not saved.
 
-## Ideas for later (do not build yet)
-- A spelling and grammar game based on what he is working on in school
+## Backlog (not started; roughly in order)
+1. **Weekly goal** (small): a parent sets a goal, such as 5 rounds, and a
+   real-life reward. The home screen shows progress. A missed day costs nothing.
+2. **Spelling** (large): a parent types in the weekly list. He hears a word,
+   types it from memory and is corrected right away; missed words come back
+   later, as in math. Open question: whose voice. The tablet's own may be poor
+   or need a network; a parent could record the words.
+3. **Practice sheet** (small): print the 10 trickiest facts.
+4. **Creature home** (medium): each round earns one decoration. No coins, no shop.
+5. **Fix the sentence** (medium): find the grammar or punctuation mistake.
+6. **Creature adventure** (large): creatures travel a map and face bosses. Every
+   move is a math answer, and creatures grow stronger with use. Save it for when
+   hatching eggs wears off.
+
+Not planned: coins, shops, chat, or streaks that punish a missed day.
 
 ## Build order
 1. Shell, deployment and a "hello" page. STOP so I can test it on the tablet.

@@ -173,6 +173,41 @@ describe('round', () => {
   });
 });
 
+describe('missing numbers', () => {
+  const both: Settings = { ...DEFAULT_SETTINGS, ops: ['mul', 'gap'] };
+  it('needs no warm-up when multiplication is on, but has one on its own', () => {
+    expect(startRound(midway(), both, now, seeded(1)).warmup).toBeNull();
+    expect(startRound(midway(), { ...both, ops: ['gap'] }, now, seeded(1)).warmup).toBe('gap');
+  });
+  it('asks only about multiplication facts he knows', () => {
+    let asked = 0;
+    for (const seed of SEEDS) {
+      let progress = midway();
+      for (let i = 0; i < 3; i++) {
+        const r = play(progress, () => 'fast', { seed: seed + i * 1000, settings: both });
+        progress = r.progress;
+        for (const { question: q } of r.asked) {
+          if (q.op !== 'gap') continue;
+          asked++;
+          expect(tierOf(q.key), q.key).toBeLessThanOrEqual(3);
+          const basis = `mul:${Math.min(q.left, q.answer)}:${Math.max(q.left, q.answer)}`;
+          expect(progress.facts[basis]!.level).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+    expect(asked).toBeGreaterThan(0);
+  });
+  it('keeps its own level, apart from the multiplication fact', () => {
+    const p = midway();
+    p.facts['gap:2:9'] = newRecord(1, now);
+    const { progress, asked } = play(p, (q) => (q.op === 'gap' ? 'missed' : 'fast'), { settings: both });
+    const missed = asked.filter((r) => r.question.op === 'gap' && !r.isComeback);
+    expect(missed.length).toBeGreaterThan(0);
+    for (const r of missed) expect(progress.facts[r.question.key]!.level).toBe(0);
+    expect(progress.facts['mul:2:9']!.level).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('warm-up', () => {
   const known = (p: Progress, tier: number) =>
     factKeys(DEFAULT_SETTINGS).filter((k) => tierOf(k) === tier && bucketOf(p.facts[k]) === 'known').length;

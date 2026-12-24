@@ -7,7 +7,7 @@
  * to `submit`, and saves the progress that comes back.
  */
 import { bossFor, bossKeys, isBossBeaten, type Boss } from './boss';
-import { factKeys, questionFor, tierOf, type FactKey, type Op, type Question, type Settings, type Tier } from './facts';
+import { basisOf, factKeys, questionFor, tierOf, type FactKey, type Op, type Question, type Settings, type Tier } from './facts';
 import {
   addResult,
   bucketOf,
@@ -75,7 +75,7 @@ interface Pick {
 
 export function startRound(progress: Progress, settings: Settings, now: Date, rng: Rng): Round {
   if (factKeys(settings).length === 0) throw new Error('No facts match these settings');
-  const warmup = settings.ops.find((op) => !progress.warmedUp.includes(op)) ?? null;
+  const warmup = settings.ops.find((op) => !progress.warmedUp.includes(op) && !buildsOnMul(op, settings)) ?? null;
   const blank: Round = {
     settings,
     warmup,
@@ -202,7 +202,7 @@ function ask(round: Round, progress: Progress, now: Date, rng: Rng): Round {
 
 function pickNormal(round: Round, progress: Progress, now: Date, rng: Rng): Pick {
   const { turns, settings } = round;
-  const pool = unasked(round.boss ? bossKeys(round.boss, settings) : factKeys(settings), turns);
+  const pool = unasked(round.boss ? bossKeys(round.boss, settings) : unlocked(settings, progress), turns);
   const fresh = (key: FactKey): Pick => ({ key, flipped: nextOrder(key, progress), comeback: false });
 
   const opening = turns.length === 0;
@@ -213,6 +213,19 @@ function pickNormal(round: Round, progress: Progress, now: Date, rng: Rng): Pick
   if (comeback) return { key: comeback.key, flipped: comeback.flipped, comeback: true };
 
   return fresh(fromMix(pool, turns, progress, now, rng));
+}
+
+/** With multiplication on, missing numbers grow out of the facts he knows, so they need no warm-up. */
+const buildsOnMul = (op: Op, settings: Settings): boolean => op === 'gap' && settings.ops.includes('mul');
+
+/** Holds back 7 x ? = 56 until he knows 7 x 8. */
+function unlocked(settings: Settings, progress: Progress): FactKey[] {
+  const keys = factKeys(settings);
+  if (!buildsOnMul('gap', settings)) return keys;
+  return keys.filter((key) => {
+    const basis = basisOf(key);
+    return basis === null || progress.facts[key] !== undefined || bucketOf(progress.facts[basis]) === 'known';
+  });
 }
 
 /** Facts not yet asked this round. A tiny range can run out; then only avoid repeating the last one. */
@@ -238,6 +251,9 @@ function sureThing(pool: FactKey[], progress: Progress, rng: Rng): FactKey {
   return known.length > 0 ? pickOne(known, rng) : ranked[0]!;
 }
 
+/** Easiest first; a missing number is a step harder than the fact it comes from. */
+const introOrder = (key: FactKey): number => tierOf(key) + (basisOf(key) ? 1 : 0);
+
 const FALLBACK: Record<Bucket, Bucket[]> = {
   known: ['known', 'learning', 'new'],
   learning: ['learning', 'new', 'known'],
@@ -253,7 +269,7 @@ function fromMix(pool: FactKey[], turns: Turn[], progress: Progress, now: Date, 
   for (const bucket of FALLBACK[wanted]) {
     const keys = shuffle(pool.filter((k) => bucketOf(progress.facts[k]) === bucket), rng);
     if (keys.length === 0) continue;
-    if (bucket === 'new') return keys.sort((x, y) => tierOf(x) - tierOf(y))[0]!;
+    if (bucket === 'new') return keys.sort((x, y) => introOrder(x) - introOrder(y))[0]!;
     // Overdue first, then whatever is due soonest. Everything already due today is treated alike.
     const today = localDay(now);
     const due = (k: FactKey) => progress.facts[k]!.dueDay;

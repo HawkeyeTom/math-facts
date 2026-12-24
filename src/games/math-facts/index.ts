@@ -8,7 +8,7 @@ import { bossName, isBossBeaten } from './engine/boss';
 import { addPlayed, readData, resetData, type MathFactsData } from './data';
 import { localDay } from './engine/progress';
 import { startRound, submit, type Round, type RoundEvent } from './engine/round';
-import { ask, hintFor, type Hint } from './hints';
+import { aroundAnswer, hintFor, type Hint } from './hints';
 import { renderParent } from './parent';
 import { winFor } from './win';
 
@@ -48,6 +48,7 @@ export const mathFacts: GameModule = {
     const backdrop = round.boss ? [boss] : [];
     const question = h('div', { class: 'question' });
     const answer = h('div', { class: 'answer', 'aria-live': 'polite' }, BLANK);
+    const rest = h('div', { class: 'question' });
     const message = h('p', { class: 'message', 'aria-live': 'polite' });
     const hint = h('div', { class: 'hint' });
     // Leaving in the pause after the last answer must not cost him the egg.
@@ -76,7 +77,7 @@ export const mathFacts: GameModule = {
           streak,
           settings.showTimer && clock,
         ),
-        h('div', { class: 'equation' }, question, answer),
+        h('div', { class: 'equation' }, question, answer, rest),
         message,
         hint,
       ),
@@ -85,7 +86,9 @@ export const mathFacts: GameModule = {
 
     function showQuestion(): void {
       screen.dataset.phase = 'try';
-      question.textContent = `${ask(round.question)} =`;
+      const { before, after } = aroundAnswer(round.question);
+      question.textContent = before;
+      rest.textContent = after;
       message.textContent = opener(round);
       hint.replaceChildren(...backdrop);
       pad.clear();

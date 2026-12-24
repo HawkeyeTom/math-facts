@@ -49,6 +49,11 @@ describe('boss rounds', () => {
       expect([a, b]).toContain(7);
     }
   });
+  it('has a missing-number boss with 13 facts that all show its number', () => {
+    const keys = bossKeys({ op: 'gap', n: 7 }, { ...DEFAULT_SETTINGS, ops: ['gap'] });
+    expect(keys).toHaveLength(13);
+    for (const key of keys) expect(parseKey(key).a).toBe(7);
+  });
   it('stays beaten', () => {
     const { progress } = play(knowsSevens(), 2);
     expect(progress.bossesBeaten).toEqual(['mul:7']);

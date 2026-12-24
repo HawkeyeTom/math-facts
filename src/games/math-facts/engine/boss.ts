@@ -21,6 +21,8 @@ export function bossKeys(boss: Pick<Boss, 'op' | 'n'>, settings: Settings): Fact
   const commutes = boss.op === 'mul' || boss.op === 'add';
   return factKeys({ ...settings, ops: [boss.op] }).filter((key) => {
     const { a, b } = parseKey(key);
+    // The 7s with a missing number are the ones that show a 7.
+    if (boss.op === 'gap') return a === boss.n;
     return b === boss.n || (commutes && a === boss.n);
   });
 }
@@ -48,6 +50,7 @@ export const isBossBeaten = (turns: Turn[]): boolean =>
 
 export function bossName({ op, n }: Boss): string {
   if (op === 'mul') return `the ${n}s`;
+  if (op === 'gap') return `the ${n}s with a missing number`;
   if (op === 'div') return `dividing by ${n}`;
   return op === 'add' ? `adding ${n}` : `taking away ${n}`;
 }

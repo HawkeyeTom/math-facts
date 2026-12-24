@@ -394,6 +394,9 @@ button,
 .equation .answer {
   font-size: inherit;
 }
+.equation .question:empty {
+  display: none;
+}
 .equation .answer {
   min-width: 2.2ch;
 }

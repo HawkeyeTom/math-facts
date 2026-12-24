@@ -16,7 +16,7 @@ export interface MathFactsData {
   played: Record<string, number>;
 }
 
-export const OPS: readonly Op[] = ['mul', 'div', 'add', 'sub'];
+export const OPS: readonly Op[] = ['mul', 'gap', 'div', 'add', 'sub'];
 export const ROUND_LENGTHS = [8, 10, 12, 16, 20] as const;
 export const RANGE_LIMIT = 12;
 /** Any narrower and a round would keep repeating the same few facts. */

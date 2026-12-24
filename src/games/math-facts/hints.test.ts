@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { factKeys, questionFor } from './engine/facts';
-import { ask, hintFor } from './hints';
+import { aroundAnswer, ask, hintFor } from './hints';
 
-const all = factKeys({ ops: ['mul', 'div', 'add', 'sub'], min: 0, max: 12 }).map((k) => questionFor(k));
+const all = factKeys({ ops: ['mul', 'div', 'add', 'sub', 'gap'], min: 0, max: 12 }).map((k) => questionFor(k));
 
 describe('hints', () => {
   it('uses the example from the spec', () => {
     const hint = hintFor(questionFor('mul:7:8'));
     expect(hint.text).toBe('7 × 7 = 49. Add one more 7.');
     expect(hint.dots).toEqual({ count: 56, perRow: 7, extraFrom: 49 });
+  });
+
+  it('puts the box where the missing number goes', () => {
+    expect(aroundAnswer(questionFor('mul:7:8'))).toEqual({ before: '7 × 8 =', after: '' });
+    expect(aroundAnswer(questionFor('gap:7:8'))).toEqual({ before: '7 ×', after: '= 56' });
+    expect(aroundAnswer(questionFor('gap:7:8', true))).toEqual({ before: '', after: '× 7 = 56' });
+    expect(ask(questionFor('gap:7:8'))).toBe('7 × ? = 56');
+    expect(hintFor(questionFor('gap:7:8')).text).toBe('Count by 7s until you reach 56. How many 7s is that?');
   });
 
   it('is the same picture for 8 × 7', () => {
@@ -42,7 +50,7 @@ describe('hints', () => {
   it('draws the right number of dots', () => {
     for (const q of all) {
       const { dots } = hintFor(q);
-      if (dots) expect(dots.count).toBe(q.op === 'div' ? q.left : q.answer);
+      if (dots) expect(dots.count).toBe(q.op === 'div' ? q.left : q.op === 'gap' ? q.right : q.answer);
       if (dots) expect(dots.extraFrom).toBeLessThanOrEqual(dots.count);
     }
   });

@@ -29,6 +29,12 @@ describe('facts', () => {
       }
     }
   });
+  it('makes missing-number facts with exactly one answer each', () => {
+    const keys = factKeys({ ops: ['gap'], min: 0, max: 12 });
+    expect(keys).toHaveLength(12 * 13);
+    for (const q of keys.map((k) => questionFor(k))) expect(q.left * q.answer).toBe(q.right);
+    expect(keys.every((k) => questionFor(k).left > 0)).toBe(true);
+  });
   it('ranks 2x9 easier than 7x8', () => {
     expect(tierOf('mul:2:9')).toBeLessThan(tierOf('mul:7:8'));
   });

@@ -8,7 +8,7 @@ import { MAX_LEVEL } from './engine/progress';
 import { ask, SYMBOL } from './hints';
 import { describeFact, minutesPlayed, trickiest } from './report';
 
-const OP_NAME: Record<Op, string> = { mul: 'Multiplication', div: 'Division', add: 'Addition', sub: 'Subtraction' };
+const OP_NAME: Record<Op, string> = { mul: 'Multiplication', div: 'Division', add: 'Addition', sub: 'Subtraction', gap: 'Missing numbers' };
 
 export function renderParent(root: HTMLElement, services: Pick<GameServices, 'loadData' | 'saveData'>): void {
   let data = readData(services.loadData());
@@ -62,7 +62,7 @@ export function renderParent(root: HTMLElement, services: Pick<GameServices, 'lo
     settingsPanel.replaceChildren(
       h('h2', {}, 'Settings'),
       ...ops,
-      h('p', { class: 'muted' }, 'A newly added operation starts with one warm-up round.'),
+      h('p', { class: 'muted' }, 'Missing numbers, like 7 × ? = 56, start with multiplication facts he already knows. Any other operation you add starts with one warm-up round.'),
       setting(
         'Smallest number',
         stepper('smallest number', settings.min, (by) => change({ min: settings.min + by }), settings.min > 0, settings.max - settings.min > MIN_SPAN),
@@ -88,10 +88,15 @@ function factGrid(op: Op, { progress, settings }: MathFactsData, now: Date): HTM
   const numbers = Array.from({ length: settings.max - settings.min + 1 }, (_, i) => settings.min + i);
   const commutes = op === 'mul' || op === 'add';
   const keyAt = (row: number, col: number): FactKey | null => {
-    if (op === 'div' && col === 0) return null;
+    if ((op === 'div' && col === 0) || (op === 'gap' && row === 0)) return null;
     return commutes ? `${op}:${Math.min(row, col)}:${Math.max(row, col)}` : `${op}:${row}:${col}`;
   };
-  const start = commutes ? 'Tap a square for details.' : `Rows are the answer, columns the number after ${SYMBOL[op]}. Tap a square for details.`;
+  const layout = commutes
+    ? ''
+    : op === 'gap'
+      ? 'Rows are the number shown, columns the missing one. '
+      : `Rows are the answer, columns the number after ${SYMBOL[op]}. `;
+  const start = `${layout}Tap a square for details.`;
   const detail = h('p', { class: 'detail', 'aria-live': 'polite' }, start);
 
   const cells: HTMLElement[] = [h('span', { class: 'axis' }, SYMBOL[op]), ...numbers.map((n) => h('span', { class: 'axis' }, String(n)))];
