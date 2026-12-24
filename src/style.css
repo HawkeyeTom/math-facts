@@ -772,3 +772,6 @@ button,
 .confirm p {
   margin: 0 0 12px;
 }
+.install:empty {
+  display: none;
+}

@@ -8,6 +8,7 @@ import { holdButton } from '../ui/controls';
 import { h, onTap } from '../ui/dom';
 import { createNumPad } from '../ui/numpad';
 import { CREATURES, creatureSvg } from './creatures';
+import { createFullScreen, isInstalled, watchInstallOffer } from './display';
 import { renderParentPage } from './parent';
 import { showHatch } from './hatch';
 import { hatch, stageOf } from './rewards';
@@ -33,6 +34,9 @@ export function startApp(root: HTMLElement): void {
     d.profile.launchCount += 1;
     d.profile.lastLaunchAt = new Date().toISOString();
   });
+
+  const fullScreen = createFullScreen();
+  const install = watchInstallOffer();
 
   let persisted: boolean | null = null;
   void requestPersistence().then((p) => {
@@ -70,6 +74,7 @@ export function startApp(root: HTMLElement): void {
   function render(): void {
     cleanup?.();
     cleanup = null;
+    install.onChange = null;
     main.replaceChildren();
     main.scrollTop = 0;
     const route = parseRoute(location.hash);
@@ -78,7 +83,7 @@ export function startApp(root: HTMLElement): void {
     if (route.name === 'game') cleanup = mountGame(GAMES[route.id]!);
     else if (route.name === 'check') renderCheck();
     else if (route.name === 'parent') {
-      renderParentPage(main, { store, sound, games: Object.values(GAMES), services: gameServices, onDone: () => navigate('#/') });
+      renderParentPage(main, { store, sound, games: Object.values(GAMES), services: gameServices, install, onDone: () => navigate('#/') });
     }
     else renderHome();
   }
@@ -111,10 +116,12 @@ export function startApp(root: HTMLElement): void {
     const play = h('button', { class: 'btn play', type: 'button' }, 'Play');
     onTap(play, () => {
       sound.play('tap');
+      fullScreen.enter();
       navigate(`#/play/${mathFacts.id}`);
     });
     const grownUps = holdButton('Grown-ups: press and hold', 1500, () => {
       parentOpen = true;
+      fullScreen.leave(); // so Chrome's menu is within reach
       navigate('#/parent');
     });
     main.append(
@@ -156,7 +163,7 @@ export function startApp(root: HTMLElement): void {
       row('Save status', store.persistent ? `saved on device (${store.loadStatus})` : 'NOT saving: storage blocked');
       row('Persistent storage', persisted === null ? 'not supported / unknown' : persisted ? 'granted' : 'not granted');
       row('Screen', `${window.innerWidth} × ${window.innerHeight} · ${matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape'} · ${window.devicePixelRatio}x`);
-      row('Installed', matchMedia('(display-mode: standalone)').matches ? 'yes (home screen)' : 'no (in browser)');
+      row('Installed', isInstalled() ? 'yes (home screen)' : install.available ? 'no, but Chrome offers it: see the grown-ups page' : 'no, and Chrome is not offering it');
       row('Works offline', navigator.serviceWorker?.controller ? 'yes' : 'not yet: needs the https page, opened once online');
       row('Sound', sound.unlocked ? (sound.muted ? 'muted' : 'on') : 'tap anywhere to enable');
       row('Browser', navigator.userAgent);

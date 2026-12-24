@@ -3,6 +3,7 @@ import type { GameModule, GameServices } from '../games/types';
 import { button, setting, toggle } from '../ui/controls';
 import { h } from '../ui/dom';
 import { localDay } from '../day';
+import type { InstallOffer } from './display';
 import type { SoundService } from './sound';
 import { parseSave, type SaveData, type Store } from './storage';
 
@@ -11,11 +12,12 @@ export interface ParentOptions {
   sound: SoundService;
   games: GameModule[];
   services: (game: GameModule) => GameServices;
+  install: InstallOffer;
   onDone: () => void;
 }
 
 export function renderParentPage(root: HTMLElement, options: ParentOptions): void {
-  const { store, sound, games, services, onDone } = options;
+  const { store, sound, games, services, install, onDone } = options;
   const redraw = () => {
     root.replaceChildren();
     renderParentPage(root, options);
@@ -33,6 +35,25 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
       })),
     );
   drawSound();
+
+  /** Empty unless Chrome is offering to install the game. */
+  const installSlot = h('div', { class: 'install' });
+  const drawInstall = () =>
+    installSlot.replaceChildren(
+      ...(install.available
+        ? [
+            h(
+              'section',
+              { class: 'panel' },
+              h('h2', {}, 'Install'),
+              h('p', { class: 'muted' }, 'Puts the game on the home screen, without the address bar. Progress stays.'),
+              button('Install the game', () => install.accept()),
+            ),
+          ]
+        : []),
+    );
+  install.onChange = drawInstall;
+  drawInstall();
 
   const status = h('p', { class: 'status', role: 'status' });
   const confirmBox = h('div');
@@ -82,6 +103,7 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
   });
 
   page.append(
+    installSlot,
     h('section', { class: 'panel' }, h('h2', {}, 'Sound'), soundRow),
     h(
       'section',
