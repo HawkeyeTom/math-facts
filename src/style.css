@@ -984,13 +984,14 @@ button,
 }
 @media (orientation: landscape) and (min-width: 700px) {
   .choices {
-    grid-template-columns: repeat(4, 1fr);
-    width: min(92vw, 800px);
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    width: min(94vw, 1040px);
   }
   .choices .btn {
     min-width: 0;
-    padding: 0 8px;
-    font-size: 1.2rem;
+    padding: 0 6px;
+    font-size: 1.1rem;
   }
   .screen.hangman {
     flex-direction: row;
@@ -1007,4 +1008,23 @@ button,
   .keyboard {
     --key: clamp(var(--touch), 6vw, 76px);
   }
+}
+.reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #fff1c2;
+}
+.reminder p {
+  margin: 0;
+}
+.reminder .btn {
+  flex: none;
+  background: #fff;
+}
+.reminder:empty {
+  display: none;
 }

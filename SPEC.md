@@ -69,6 +69,8 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 - Grid of all facts colored by level, trickiest 10 facts, minutes played
 - Settings: operations, range, round length, sound, optional visible timer
 - Export and import progress as a file; reset with confirmation
+- A reminder to save a backup: after 3 days if there is none, then every 14 days
+  if he has played since
 
 ## Structure
 - A small shell owns navigation, player profile, rewards, sound and storage
@@ -83,8 +85,9 @@ Just for fun: no eggs, always open.
 - The picture is balloons, not a gallows. One of his own creatures hangs from
   7 balloons and each wrong letter pops one. When they are gone it lands softly,
   the phrase is shown, and he moves on.
-- One player: 200 phrases in 8 categories. None repeats until its category has
-  been used up.
+- One player: 312 phrases in 11 categories, including Big Ten, SEC and Big 12
+  schools, NFL teams and MLB teams. None repeats until its category has been
+  used up. "Surprise me!" gives every category an equal chance.
 - Hints: the first is a free clue. After that a hint reveals a letter and pops a
   balloon, but never the last one.
 - Two players: one types a phrase of up to 24 characters, hides it and passes the

@@ -7,6 +7,7 @@
  * to a backup key before starting fresh, so progress is never silently dropped.
  */
 
+import type { BackupNote } from './backup';
 import type { Collection } from './rewards';
 
 export const SCHEMA_VERSION = 2;
@@ -25,6 +26,8 @@ export interface SaveData {
   };
   /** Hatched creatures; shared by every game. Added in version 2. */
   creatures: Collection;
+  /** Missing until the first backup is saved. */
+  lastBackup?: BackupNote;
   /** Per-game data, owned by each game module. Keyed by game id. */
   games: Record<string, unknown>;
 }
@@ -63,6 +66,10 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isBackupNote(value: unknown): value is BackupNote {
+  return isObject(value) && typeof value.at === 'string' && !Number.isNaN(Date.parse(value.at)) && typeof value.eggs === 'number';
 }
 
 function isValid(value: Record<string, unknown>): boolean {
@@ -117,6 +124,7 @@ export function parseSave(raw: string | null, now: Date): LoadResult {
     return { status: 'unreadable', data: defaultSave(now), reason: 'unexpected shape' };
   }
   const data = current as unknown as SaveData;
+  if (!isBackupNote(data.lastBackup)) delete data.lastBackup;
   return from === SCHEMA_VERSION
     ? { status: 'loaded', data }
     : { status: 'migrated', data, from };

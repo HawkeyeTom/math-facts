@@ -3,6 +3,7 @@ import type { GameModule, GameServices } from '../games/types';
 import { button, setting, toggle } from '../ui/controls';
 import { h } from '../ui/dom';
 import { localDay } from '../day';
+import { backupReminder, eggsHatched } from './backup';
 import type { InstallOffer } from './display';
 import type { SoundService } from './sound';
 import { parseSave, type SaveData, type Store } from './storage';
@@ -24,6 +25,25 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
   };
 
   const page = h('section', { class: 'parent' }, h('div', { class: 'parent-head' }, h('h1', {}, 'For grown-ups'), button('Done', onDone)));
+
+  const reminder = h('div', { class: 'reminder' });
+  const lastBackup = h('p', { class: 'muted' });
+  function drawBackupState(): void {
+    const data = store.get();
+    const text = backupReminder(data, new Date());
+    reminder.replaceChildren(...(text ? [h('p', {}, text), button('Back up now', saveBackup)] : []));
+    lastBackup.textContent = data.lastBackup ? `Last backup: ${new Date(data.lastBackup.at).toLocaleDateString()}` : 'No backup saved yet.';
+  }
+  function saveBackup(): void {
+    // Noted first, so the file itself records when it was made.
+    store.update((d) => {
+      d.lastBackup = { at: new Date().toISOString(), eggs: eggsHatched(d) };
+    });
+    download(store.get());
+    drawBackupState();
+    status.textContent = 'Backup saved to this tablet’s downloads. Copy it somewhere else too, in case the tablet is lost.';
+  }
+  page.append(reminder);
   for (const game of games) game.renderParent?.(page, services(game));
 
   const soundRow = h('div');
@@ -110,13 +130,11 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
       { class: 'panel' },
       h('h2', {}, 'Backup and reset'),
       h('p', { class: 'muted' }, 'Progress lives only on this tablet. A backup file can restore it or move it to another one.'),
+      lastBackup,
       h(
         'div',
         { class: 'row' },
-        button('Save a backup', () => {
-          download(store.get());
-          status.textContent = 'Backup saved to this tablet’s downloads.';
-        }),
+        button('Save a backup', saveBackup),
         button('Restore a backup', () => file.click()),
         button('Reset progress', () =>
           confirm(
@@ -125,6 +143,8 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
             () => {
               store.update((d) => {
                 d.creatures = {};
+                d.createdAt = new Date().toISOString();
+                delete d.lastBackup;
                 for (const game of games) d.games[game.id] = game.reset(d.games[game.id]);
               });
               redraw();
@@ -138,6 +158,7 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
     ),
     h('a', { class: 'small-link', href: '#/check' }, 'Tablet check'),
   );
+  drawBackupState();
   root.append(page);
 }
 

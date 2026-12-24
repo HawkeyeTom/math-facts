@@ -76,14 +76,21 @@ export function lineLength(text: string, lines: number): number {
   }
 }
 
-/** Prefers phrases he has not had. Once a category runs out, it starts over. */
+/**
+ * Prefers phrases he has not had. Once a category runs out, it starts over.
+ * With no category it draws one first, so a long list does not crowd out the rest.
+ */
 export function pickPhrase(
   all: readonly Phrase[],
   category: string | null,
   used: readonly string[],
   rng: () => number,
 ): { phrase: Phrase; used: string[] } {
-  const pool = all.filter((p) => category === null || p.category === category);
+  if (category === null) {
+    const names = [...new Set(all.map((p) => p.category))];
+    return pickPhrase(all, names[Math.floor(rng() * names.length)]!, used, rng);
+  }
+  const pool = all.filter((p) => p.category === category);
   let fresh = pool.filter((p) => !used.includes(p.text));
   let kept = [...used];
   if (fresh.length === 0) {

@@ -8,10 +8,16 @@ const puzzle = startPuzzle({ text: "BEE'S KNEES", clue: 'Great', category: 'Test
 const play = (letters: string) => [...letters].reduce(guess, puzzle);
 
 describe('phrases', () => {
-  it('has 25 in each of 8 categories, all different', () => {
-    expect(CATEGORIES).toHaveLength(8);
-    for (const c of CATEGORIES) expect(PHRASES.filter((p) => p.category === c)).toHaveLength(25);
-    expect(new Set(PHRASES.map((p) => p.text)).size).toBe(200);
+  const inCategory = (c: string) => PHRASES.filter((p) => p.category === c);
+  it('has 25 in each everyday category, and every team, all different', () => {
+    const teams = { 'College teams': 50, 'NFL teams': 32, 'MLB teams': 30 };
+    expect(CATEGORIES).toHaveLength(11);
+    for (const c of CATEGORIES) expect(inCategory(c), c).toHaveLength(teams[c as keyof typeof teams] ?? 25);
+    expect(new Set(PHRASES.map((p) => p.text)).size).toBe(312);
+  });
+  it('has 18 Big Ten, 16 SEC and 16 Big 12 schools', () => {
+    const count = (league: string) => inCategory('College teams').filter((p) => p.clue.startsWith(`${league}: `)).length;
+    expect([count('Big Ten'), count('SEC'), count('Big 12')]).toEqual([18, 16, 16]);
   });
   it('fits the screen and the keyboard', () => {
     for (const { text } of PHRASES) {
@@ -98,6 +104,14 @@ describe('picking a phrase', () => {
     }
     expect(new Set(seen.slice(0, 25)).size).toBe(25);
     expect(seen[25]).not.toBe(seen[24]);
+  });
+  it('gives every category an equal chance in a surprise', () => {
+    const draws = Array.from({ length: 5500 }, () => pickPhrase(PHRASES, null, [], Math.random).phrase.category);
+    for (const c of CATEGORIES) {
+      const n = draws.filter((d) => d === c).length;
+      expect(n, c).toBeGreaterThan(350);
+      expect(n, c).toBeLessThan(650);
+    }
   });
   it('keeps what was used in other categories when one starts over', () => {
     const space = PHRASES.filter((p) => p.category === 'Space').map((p) => p.text);
