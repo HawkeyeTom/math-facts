@@ -110,11 +110,21 @@ button,
 }
 
 .btn.play {
-  min-height: calc(var(--touch) * 1.75);
+  min-height: calc(var(--touch) * 1.5);
   min-width: min(80vw, 360px);
-  font-size: 2.5rem;
+  font-size: 2.2rem;
   border-radius: 999px;
   animation: breathe 2.4s ease-in-out infinite;
+}
+.btn.also {
+  min-height: calc(var(--touch) * 1.2);
+  min-width: min(64vw, 280px);
+  margin-top: 8px;
+  border-radius: 999px;
+  font-size: 1.7rem;
+  background: #ffc933;
+  color: var(--ink);
+  box-shadow: 0 5px 0 #d99a00;
 }
 @keyframes breathe {
   0%,
@@ -188,7 +198,7 @@ button,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .muted {
@@ -510,8 +520,10 @@ button,
     --cols: 6;
     width: min(62vw, 126vh - 150px, 720px);
   }
-  .home .btn.play {
+  .home .btn.play,
+  .home .btn.also {
     min-width: 200px;
+    font-size: 1.7rem;
   }
   .screen.game {
     --hint-w: min(50vw, 420px);
@@ -774,4 +786,153 @@ button,
 }
 .install:empty {
   display: none;
+}
+
+/* Hangman */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  width: min(92vw, 640px);
+}
+.hangman {
+  gap: 16px;
+}
+.board,
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.board {
+  --board: min(92vw, 640px);
+  width: var(--board);
+}
+.category {
+  margin: 0;
+  font-weight: 700;
+  color: var(--brand);
+}
+.balloons {
+  position: relative;
+  height: min(28vh, 100vh - 752px);
+  aspect-ratio: 240 / 222;
+}
+.balloons > svg {
+  display: block;
+  height: 100%;
+}
+.balloons .sparks {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  --reach: 130px;
+}
+.pop {
+  opacity: 0;
+}
+.popping .pop {
+  animation: pop-away 450ms ease-out;
+}
+@keyframes pop-away {
+  from {
+    opacity: 1;
+  }
+}
+.phrase {
+  --tile: min(40px, (var(--board) - 8px) / var(--longest) - 4px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 8px calc(var(--tile) * 0.6);
+  min-height: 148px; /* three lines, so the keyboard never moves */
+}
+.word {
+  display: flex;
+  gap: 4px;
+}
+.tile {
+  width: var(--tile);
+  height: 44px;
+  border-bottom: 4px solid var(--brand);
+  font-size: calc(var(--tile) * 0.85);
+  font-weight: 800;
+  line-height: 40px;
+  text-align: center;
+}
+.tile.missed {
+  color: #c25a00;
+}
+.mark {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.hangman .message {
+  min-height: 3em;
+  max-width: var(--board);
+  text-align: center;
+}
+.keyboard {
+  --key: clamp(var(--touch), (92vw - 36px) / 7, 84px);
+  display: grid;
+  grid-template-columns: repeat(7, var(--key));
+  grid-auto-rows: var(--touch);
+  gap: 6px;
+}
+.letter {
+  border-radius: 14px;
+  background: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--key-shadow);
+}
+.letter.right {
+  background: var(--go);
+  color: #fff;
+  box-shadow: none;
+}
+.letter.used {
+  background: none;
+  color: #a8a2c4;
+  box-shadow: none;
+}
+.controls .row {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.controls .btn {
+  min-width: 0;
+  padding: 0 22px;
+  font-size: 1.2rem;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .choices {
+    grid-template-columns: repeat(5, 1fr);
+    width: min(92vw, 940px);
+  }
+  .choices .btn {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 1.2rem;
+  }
+  .screen.hangman {
+    flex-direction: row;
+    gap: 24px;
+    padding: 8px 16px;
+  }
+  .board {
+    --board: min(100vw - 540px, 560px);
+    gap: 4px;
+  }
+  .balloons {
+    height: min(38vh, 100vh - 340px);
+  }
+  .keyboard {
+    --key: clamp(var(--touch), 6vw, 76px);
+  }
 }

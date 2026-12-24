@@ -24,7 +24,7 @@ export function renderParentPage(root: HTMLElement, options: ParentOptions): voi
   };
 
   const page = h('section', { class: 'parent' }, h('div', { class: 'parent-head' }, h('h1', {}, 'For grown-ups'), button('Done', onDone)));
-  for (const game of games) game.renderParent(page, services(game));
+  for (const game of games) game.renderParent?.(page, services(game));
 
   const soundRow = h('div');
   const drawSound = () =>

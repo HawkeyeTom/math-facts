@@ -3,11 +3,12 @@
  * and hands games a narrow set of services.
  */
 import type { GameModule, GameServices } from '../games/types';
+import { hangman } from '../games/hangman';
 import { mathFacts } from '../games/math-facts';
 import { holdButton } from '../ui/controls';
 import { h, onTap } from '../ui/dom';
 import { createNumPad } from '../ui/numpad';
-import { CREATURES, creatureSvg } from './creatures';
+import { CREATURES, creatureSvg, eggSvg } from './creatures';
 import { createFullScreen, isInstalled, watchInstallOffer } from './display';
 import { renderParentPage } from './parent';
 import { showHatch } from './hatch';
@@ -15,7 +16,7 @@ import { hatch, stageOf } from './rewards';
 import { createSound } from './sound';
 import { browserStorage, createStore, requestPersistence } from './storage';
 
-const GAMES: Record<string, GameModule> = { [mathFacts.id]: mathFacts };
+const GAMES: Record<string, GameModule> = { [mathFacts.id]: mathFacts, [hangman.id]: hangman };
 
 type Route = { name: 'home' } | { name: 'parent' } | { name: 'game'; id: string } | { name: 'check' };
 
@@ -91,6 +92,12 @@ export function startApp(root: HTMLElement): void {
   function gameServices(game: GameModule): GameServices {
     return {
       sound,
+      companion: () => {
+        const owned = store.get().creatures;
+        const mine = CREATURES.filter((c) => (owned[c.id] ?? 0) > 0);
+        const c = mine[Math.floor(Math.random() * mine.length)];
+        return c ? { name: c.name, svg: creatureSvg(c, stageOf(owned[c.id]!)) } : { name: 'your egg', svg: eggSvg(false) };
+      },
       loadData: <T>() => store.get().games[game.id] as T | undefined,
       saveData: <T>(data: T) =>
         store.update((d) => {
@@ -113,12 +120,15 @@ export function startApp(root: HTMLElement): void {
   }
 
   function renderHome(): void {
-    const play = h('button', { class: 'btn play', type: 'button' }, 'Play');
-    onTap(play, () => {
-      sound.play('tap');
-      fullScreen.enter();
-      navigate(`#/play/${mathFacts.id}`);
-    });
+    const open = (game: GameModule, cls: string) => {
+      const b = h('button', { class: `btn ${cls}`, type: 'button' }, game.title);
+      onTap(b, () => {
+        sound.play('tap');
+        fullScreen.enter();
+        navigate(`#/play/${game.id}`);
+      });
+      return b;
+    };
     const grownUps = holdButton('Grown-ups: press and hold', 1500, () => {
       parentOpen = true;
       fullScreen.leave(); // so Chrome's menu is within reach
@@ -129,7 +139,7 @@ export function startApp(root: HTMLElement): void {
         'section',
         { class: 'screen home' },
         renderCollection(),
-        h('div', { class: 'home-actions' }, play, grownUps),
+        h('div', { class: 'home-actions' }, open(mathFacts, 'play'), open(hangman, 'also'), grownUps),
       ),
     );
   }

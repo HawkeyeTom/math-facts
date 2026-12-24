@@ -6,7 +6,7 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 
 ## Scope
 **v1:** math facts game, rewards, parent page.
-**Later, do not build now:** hangman (see "Future").
+**After v1:** hangman (see below).
 **Out:** accounts, backend, ads, analytics, leaderboards, chat.
 
 ## Tech
@@ -20,7 +20,7 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 - Sound effects with a mute button
 
 ## Core loop
-1. Home screen: his creature collection and one big Play button
+1. Home screen: his creature collection and a big button for each game
 2. A round is 12 questions, about 2 minutes
 3. Correct answers power up an egg
 4. The egg ALWAYS hatches when the round is finished, whatever the score
@@ -77,11 +77,21 @@ A web game that helps a 9-year-old get fast and accurate at math facts in
 - Math facts is the first module. Add only the seams hangman needs; do not
   build a general plugin system.
 
-## Future: hangman (do not build in v1)
-- One player: age-appropriate phrases by category, with hints
-- Two players: one types a word or phrase on a hidden screen, passes the
-  tablet, and the other guesses
-- Shares the creature rewards; likely uses a friendlier picture than a gallows
+## Hangman (after v1)
+Just for fun: no eggs, always open.
+
+- The picture is balloons, not a gallows. One of his own creatures hangs from
+  7 balloons and each wrong letter pops one. When they are gone it lands softly,
+  the phrase is shown, and he moves on.
+- One player: 200 phrases in 8 categories. None repeats until its category has
+  been used up.
+- Hints: the first is a free clue. After that a hint reveals a letter and pops a
+  balloon, but never the last one.
+- Two players (next): one types a phrase of up to about 24 letters on a hidden
+  screen, passes the tablet, and the other guesses. Typed phrases are not saved.
+
+## Ideas for later (do not build yet)
+- A spelling and grammar game based on what he is working on in school
 
 ## Build order
 1. Shell, deployment and a "hello" page. STOP so I can test it on the tablet.
