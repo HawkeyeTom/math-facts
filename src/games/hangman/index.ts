@@ -34,6 +34,7 @@ export const hangman: GameModule = {
     };
 
     function chooseCategory(): void {
+      services.onBack(() => finish(null));
       const choose = (category: string | null) => () => {
         sound.play('tap');
         playPhrase(category);
@@ -42,18 +43,21 @@ export const hangman: GameModule = {
         h(
           'section',
           { class: 'screen categories' },
-          h('h1', {}, 'Pick a category'),
           h(
             'div',
-            { class: 'choices' },
+            { class: 'modes' },
             tapButton('Surprise me!', 'btn', choose(null)),
-            ...CATEGORIES.map((c) => tapButton(c, 'btn secondary', choose(c))),
             tapButton('2 players', 'btn friends', () => {
               sound.play('tap');
               typePhrase();
             }),
           ),
-          tapButton('Back', 'btn secondary', () => finish(null)),
+          h('h2', {}, 'Or pick a category'),
+          h(
+            'div',
+            { class: 'choices' },
+            ...CATEGORIES.map((c) => tapButton(c, 'btn secondary', choose(c))),
+          ),
         ),
       );
     }
@@ -69,6 +73,7 @@ export const hangman: GameModule = {
 
     /** Player 1 writes the phrase. It is never saved. */
     function typePhrase(): void {
+      services.onBack(chooseCategory);
       let typed = '';
       const shown = h('div', { class: 'typed', 'aria-live': 'polite' });
       const message = h('p', { class: 'message' });
@@ -104,7 +109,7 @@ export const hangman: GameModule = {
           'section',
           { class: 'screen hangman typing' },
           h('div', { class: 'board' }, h('h1', {}, 'Player 1: type a word or phrase'), h('p', { class: 'muted' }, 'Player 2, no peeking!'), shown, message),
-          h('div', { class: 'controls' }, keyboard.el, h('div', { class: 'row' }, ready, tapButton('Back', 'btn secondary', chooseCategory))),
+          h('div', { class: 'controls' }, keyboard.el, h('div', { class: 'row' }, ready)),
         ),
       );
     }
@@ -128,6 +133,7 @@ export const hangman: GameModule = {
 
     /** `after` makes the buttons offered at the end, besides Done. */
     function play(phrase: Phrase, after: () => HTMLElement[]): void {
+      services.onBack(chooseCategory);
       const friend = services.companion();
       let puzzle = startPuzzle(phrase);
       const { text, clue } = puzzle.phrase;
@@ -154,7 +160,6 @@ export const hangman: GameModule = {
         message.textContent = kind === 'clue' ? clue : `Here’s a letter: ${next.tried[next.tried.length - 1]}`;
         update(next);
       });
-      const stop = tapButton('Stop', 'btn secondary', () => finish(null));
 
       function update(next: Puzzle): void {
         const popped = next.popped > puzzle.popped;
@@ -185,7 +190,7 @@ export const hangman: GameModule = {
         );
       }
 
-      actions.append(hint, stop);
+      actions.append(hint);
       const screen = h(
         'section',
         { class: 'screen hangman' },

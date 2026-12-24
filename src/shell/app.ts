@@ -29,6 +29,11 @@ function parseRoute(hash: string): Route {
   return { name: 'home' };
 }
 
+const icon = (path: string) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_GROW = icon('M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15');
+const ICON_SHRINK = icon('M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20');
+
 export function startApp(root: HTMLElement): void {
   const store = createStore(browserStorage());
   store.update((d) => {
@@ -51,7 +56,25 @@ export function startApp(root: HTMLElement): void {
     renderMute();
   });
 
-  // Persistent top bar with the mute button.
+  // The top bar: Back, then full screen and mute. It is the only way around once the address bar is hidden.
+  const goHome = () => navigate('#/');
+  let goBack = goHome;
+  const backBtn = h('button', { class: 'back-btn', type: 'button' }, '← Back');
+  onTap(backBtn, () => {
+    sound.play('tap');
+    goBack();
+  });
+
+  const screenBtn = h('button', { class: 'icon-btn', type: 'button', hidden: !fullScreen.offered });
+  screenBtn.addEventListener('click', () => fullScreen.toggle());
+  function renderScreenBtn(): void {
+    const on = document.fullscreenElement !== null;
+    screenBtn.innerHTML = on ? ICON_SHRINK : ICON_GROW;
+    screenBtn.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+  }
+  document.addEventListener('fullscreenchange', renderScreenBtn);
+  renderScreenBtn();
+
   const muteBtn = h('button', { class: 'icon-btn', type: 'button' });
   onTap(muteBtn, () => sound.setMuted(!sound.muted));
   function renderMute(): void {
@@ -61,7 +84,10 @@ export function startApp(root: HTMLElement): void {
   renderMute();
 
   const main = h('main', { class: 'main' });
-  root.append(h('header', { class: 'topbar' }, h('span', { class: 'brand' }, 'Math Facts'), muteBtn), main);
+  root.append(
+    h('header', { class: 'topbar' }, backBtn, h('span', { class: 'brand' }, 'Math Facts'), h('div', { class: 'topbar-right' }, screenBtn, muteBtn)),
+    main,
+  );
 
   let cleanup: (() => void) | null = null;
   /** Only holding the button opens the parent page; the browser's Back and Forward do not. */
@@ -80,7 +106,10 @@ export function startApp(root: HTMLElement): void {
     main.scrollTop = 0;
     const route = parseRoute(location.hash);
     if (route.name === 'parent' && !parentOpen) return navigate('#/');
-    if (route.name !== 'parent') parentOpen = false;
+    // The tablet check is reached from the parent page and goes back to it.
+    if (route.name !== 'parent' && route.name !== 'check') parentOpen = false;
+    backBtn.hidden = route.name === 'home';
+    goBack = route.name === 'check' && parentOpen ? () => navigate('#/parent') : goHome;
     if (route.name === 'game') cleanup = mountGame(GAMES[route.id]!);
     else if (route.name === 'check') renderCheck();
     else if (route.name === 'parent') {
@@ -92,6 +121,9 @@ export function startApp(root: HTMLElement): void {
   function gameServices(game: GameModule): GameServices {
     return {
       sound,
+      onBack: (action) => {
+        goBack = action;
+      },
       companion: () => {
         const owned = store.get().creatures;
         const mine = CREATURES.filter((c) => (owned[c.id] ?? 0) > 0);
@@ -110,6 +142,7 @@ export function startApp(root: HTMLElement): void {
     return game.mount(main, gameServices(game), (result) => {
       if (!result) return navigate('#/');
       cleanup?.();
+      goBack = goHome;
       const { hatched, collection } = hatch(store.get().creatures, result.goldenEgg, Math.random);
       // Saved before the show starts, so closing the tablet now loses nothing.
       store.update((d) => {
@@ -205,14 +238,13 @@ export function startApp(root: HTMLElement): void {
       },
     });
 
-    const back = h('a', { class: 'btn secondary', href: '#/' }, 'Back');
     main.append(
       h(
         'section',
         { class: 'screen check' },
         h('h1', {}, 'Tablet check'),
         info,
-        h('div', { class: 'row' }, soundBtn, back),
+        h('div', { class: 'row' }, soundBtn),
         h('div', { class: 'prompt' }, display, taps),
         pad.el,
       ),

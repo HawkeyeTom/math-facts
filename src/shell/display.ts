@@ -7,10 +7,20 @@ export interface FullScreen {
   /** Go full screen as soon as the browser allows it. */
   enter(): void;
   leave(): void;
+  /** For a button: switches now. Must be called from a click. */
+  toggle(): void;
+  /** False where the browser has no full screen, or the game is installed and does not need it. */
+  readonly offered: boolean;
 }
 
 export function createFullScreen(): FullScreen {
   let wanted = false;
+  const offered = () => document.fullscreenEnabled === true && !isInstalled();
+  const request = () => {
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+      // Refused: the game plays the same with the address bar showing.
+    });
+  };
 
   // Chrome accepts the request when a finger lifts, not when it lands, and buttons here act on landing.
   window.addEventListener(
@@ -18,20 +28,24 @@ export function createFullScreen(): FullScreen {
     () => {
       if (!wanted || document.fullscreenElement) return;
       wanted = false;
-      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
-        // Refused: the game plays the same with the address bar showing.
-      });
+      request();
     },
     true,
   );
 
+  const leave = () => {
+    wanted = false;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+
   return {
     enter() {
-      wanted = document.fullscreenEnabled === true && !isInstalled();
+      wanted = offered();
     },
-    leave() {
-      wanted = false;
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    leave,
+    toggle: () => (document.fullscreenElement ? leave() : request()),
+    get offered() {
+      return offered();
     },
   };
 }

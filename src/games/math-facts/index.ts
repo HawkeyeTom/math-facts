@@ -1,6 +1,6 @@
 /** Math facts game: plays rounds from the learning engine and saves after every answer. */
 import type { GameModule } from '../types';
-import { h, onTap } from '../../ui/dom';
+import { h } from '../../ui/dom';
 import { sparks } from '../../ui/effects';
 import { createNumPad } from '../../ui/numpad';
 import { bossSvg, eggSvg } from '../../shell/creatures';
@@ -50,9 +50,8 @@ export const mathFacts: GameModule = {
     const answer = h('div', { class: 'answer', 'aria-live': 'polite' }, BLANK);
     const message = h('p', { class: 'message', 'aria-live': 'polite' });
     const hint = h('div', { class: 'hint' });
-    const stop = h('button', { class: 'btn secondary', type: 'button' }, 'Stop');
-    // Stopping in the pause after the last answer must not cost him the egg.
-    onTap(stop, () => (round.done ? report() : finish(null)));
+    // Leaving in the pause after the last answer must not cost him the egg.
+    services.onBack(() => (round.done ? report() : finish(null)));
 
     const pad = createNumPad({
       maxDigits: 3,
@@ -82,7 +81,6 @@ export const mathFacts: GameModule = {
         hint,
       ),
       pad.el,
-      h('div', { class: 'row' }, stop),
     );
 
     function showQuestion(): void {

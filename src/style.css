@@ -46,9 +46,34 @@ body {
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
+  min-height: 80px;
   padding: 8px 16px;
   flex: none;
+}
+.topbar-right {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.icon-btn svg {
+  display: block;
+  width: 28px;
+  margin: 0 auto;
+  color: var(--brand);
+}
+.back-btn {
+  min-height: var(--touch);
+  padding: 0 22px 0 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--key-shadow);
+}
+[hidden] {
+  display: none !important;
 }
 .brand {
   font-weight: 800;
@@ -825,9 +850,22 @@ button,
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   width: min(92vw, 640px);
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: min(92vw, 640px);
+}
+.modes .btn {
+  min-height: calc(var(--touch) * 1.4);
+}
+.categories h2 {
+  margin: 8px 0 0;
+  font-size: 1.3rem;
 }
 .hangman {
   gap: 16px;
@@ -946,8 +984,8 @@ button,
 }
 @media (orientation: landscape) and (min-width: 700px) {
   .choices {
-    grid-template-columns: repeat(5, 1fr);
-    width: min(92vw, 940px);
+    grid-template-columns: repeat(4, 1fr);
+    width: min(92vw, 800px);
   }
   .choices .btn {
     min-width: 0;

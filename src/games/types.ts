@@ -8,6 +8,8 @@ export interface GameServices {
   sound: SoundService;
   /** One of the player's own creatures to star in a game, or an egg before any have hatched. */
   companion(): { name: string; svg: string };
+  /** What the Back button at the top does from here. Until this is called, it goes home. */
+  onBack(action: () => void): void;
   /** Read this game's saved data (undefined on first play). */
   loadData<T>(): T | undefined;
   /** Replace this game's saved data. */
