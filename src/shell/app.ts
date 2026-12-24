@@ -1,0 +1,167 @@
+/**
+ * The shell: owns navigation, the player's profile, sound and storage,
+ * and hands games a narrow set of services.
+ */
+import type { GameModule, GameServices } from '../games/types';
+import { mathFacts } from '../games/math-facts';
+import { h, onTap } from '../ui/dom';
+import { createNumPad } from '../ui/numpad';
+import { createSound } from './sound';
+import { browserStorage, createStore, requestPersistence } from './storage';
+
+const GAMES: Record<string, GameModule> = { [mathFacts.id]: mathFacts };
+
+type Route = { name: 'home' } | { name: 'game'; id: string } | { name: 'check' };
+
+function parseRoute(hash: string): Route {
+  const path = hash.replace(/^#\/?/, '');
+  if (path === 'check') return { name: 'check' };
+  const m = /^play\/([\w-]+)$/.exec(path);
+  if (m && m[1] && GAMES[m[1]]) return { name: 'game', id: m[1] };
+  return { name: 'home' };
+}
+
+export function startApp(root: HTMLElement): void {
+  const store = createStore(browserStorage());
+  store.update((d) => {
+    d.profile.launchCount += 1;
+    d.profile.lastLaunchAt = new Date().toISOString();
+  });
+
+  let persisted: boolean | null = null;
+  void requestPersistence().then((p) => {
+    persisted = p;
+  });
+
+  const sound = createSound(store.get().settings.muted, (muted) => {
+    store.update((d) => {
+      d.settings.muted = muted;
+    });
+    renderMute();
+  });
+
+  // Persistent top bar with the mute button.
+  const muteBtn = h('button', { class: 'icon-btn', type: 'button' });
+  onTap(muteBtn, () => sound.setMuted(!sound.muted));
+  function renderMute(): void {
+    muteBtn.textContent = sound.muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-label', sound.muted ? 'Turn sound on' : 'Turn sound off');
+  }
+  renderMute();
+
+  const main = h('main', { class: 'main' });
+  root.append(h('header', { class: 'topbar' }, h('span', { class: 'brand' }, 'Math Facts'), muteBtn), main);
+
+  let cleanup: (() => void) | null = null;
+
+  function navigate(hash: string): void {
+    if (location.hash !== hash) location.hash = hash;
+    else render();
+  }
+
+  function render(): void {
+    cleanup?.();
+    cleanup = null;
+    main.replaceChildren();
+    const route = parseRoute(location.hash);
+    if (route.name === 'game') cleanup = mountGame(GAMES[route.id]!);
+    else if (route.name === 'check') renderCheck();
+    else renderHome();
+  }
+
+  function gameServices(game: GameModule): GameServices {
+    return {
+      sound,
+      loadData: <T>() => store.get().games[game.id] as T | undefined,
+      saveData: <T>(data: T) =>
+        store.update((d) => {
+          d.games[game.id] = data;
+        }),
+    };
+  }
+
+  function mountGame(game: GameModule): () => void {
+    return game.mount(main, gameServices(game), (_result) => {
+      // Step 4: turn results into hatched eggs and creatures here.
+      navigate('#/');
+    });
+  }
+
+  function renderHome(): void {
+    const play = h('button', { class: 'btn play', type: 'button' }, 'Play');
+    onTap(play, () => {
+      sound.play('tap');
+      navigate(`#/play/${mathFacts.id}`);
+    });
+    const check = h('a', { class: 'small-link', href: '#/check' }, 'Tablet check');
+    main.append(
+      h(
+        'section',
+        { class: 'screen home' },
+        h('div', { class: 'collection' }, h('p', { class: 'muted' }, 'Your creatures will live here.')),
+        play,
+        check,
+      ),
+    );
+  }
+
+  function renderCheck(): void {
+    const data = store.get();
+    const info = h('dl', { class: 'info' });
+    const row = (k: string, v: string) => info.append(h('dt', {}, k), h('dd', {}, v));
+    const refreshInfo = () => {
+      info.replaceChildren();
+      row('Build', `${__BUILD_VERSION__} · ${new Date(__BUILD_TIME__).toLocaleString()}`);
+      row('Launches', String(data.profile.launchCount));
+      row('Save status', store.persistent ? `saved on device (${store.loadStatus})` : 'NOT saving: storage blocked');
+      row('Persistent storage', persisted === null ? 'not supported / unknown' : persisted ? 'granted' : 'not granted');
+      row('Screen', `${window.innerWidth} × ${window.innerHeight} · ${matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape'} · ${window.devicePixelRatio}x`);
+      row('Installed', matchMedia('(display-mode: standalone)').matches ? 'yes (home screen)' : 'no (in browser)');
+      row('Sound', sound.unlocked ? (sound.muted ? 'muted' : 'on') : 'tap anywhere to enable');
+      row('Browser', navigator.userAgent);
+    };
+    refreshInfo();
+    const onResize = () => refreshInfo();
+    window.addEventListener('resize', onResize);
+
+    const soundBtn = h('button', { class: 'btn secondary', type: 'button' }, 'Test sound');
+    onTap(soundBtn, () => {
+      sound.play('fanfare');
+      setTimeout(refreshInfo, 50);
+    });
+
+    const display = h('div', { class: 'answer' }, '\u00a0');
+    const taps = h('p', { class: 'muted' }, 'Tap fast. Every tap should register.');
+    let tapCount = 0;
+    const pad = createNumPad({
+      maxDigits: 6,
+      onKey: () => {
+        tapCount++;
+        taps.textContent = `${tapCount} taps`;
+        sound.play('tap');
+      },
+      onChange: (v) => (display.textContent = v || '\u00a0'),
+      onSubmit: () => {
+        sound.play('correct');
+        pad.clear();
+      },
+    });
+
+    const back = h('a', { class: 'btn secondary', href: '#/' }, 'Back');
+    main.append(
+      h(
+        'section',
+        { class: 'screen check' },
+        h('h1', {}, 'Tablet check'),
+        info,
+        h('div', { class: 'row' }, soundBtn, back),
+        h('div', { class: 'prompt' }, display, taps),
+        pad.el,
+      ),
+    );
+    cleanup = () => window.removeEventListener('resize', onResize);
+  }
+
+  window.addEventListener('hashchange', render);
+  render();
+}

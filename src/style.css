@@ -1,0 +1,263 @@
+:root {
+  --bg: #f6f3ff;
+  --ink: #1f1a3d;
+  --muted: #6b6690;
+  --brand: #5b4bdb;
+  --brand-dark: #4335b8;
+  --go: #1fa67a;
+  --key: #ffffff;
+  --key-shadow: #d9d3f5;
+  --touch: 64px; /* minimum touch target from the spec */
+  --radius: 18px;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none; /* no pull-to-refresh */
+  touch-action: manipulation; /* no double-tap zoom */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  flex: none;
+}
+.brand {
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--brand);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px;
+}
+
+button,
+.btn {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  min-width: calc(var(--touch) * 2);
+  padding: 0 28px;
+  border-radius: var(--radius);
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--brand-dark);
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+.btn.secondary {
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 5px 0 var(--key-shadow);
+}
+.btn.pressed,
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--brand-dark);
+}
+
+.btn.play {
+  min-height: calc(var(--touch) * 1.75);
+  min-width: min(80vw, 360px);
+  font-size: 2.5rem;
+  border-radius: 999px;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.icon-btn {
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.75rem;
+  box-shadow: 0 3px 0 var(--key-shadow);
+}
+
+.collection {
+  width: min(90vw, 560px);
+  min-height: 140px;
+  border-radius: var(--radius);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 0 var(--key-shadow);
+}
+
+.muted {
+  color: var(--muted);
+}
+.small-link {
+  color: var(--muted);
+  padding: 20px; /* keeps the tap area large */
+  font-size: 1rem;
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Question and answer */
+.prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.question {
+  font-size: clamp(2.5rem, 9vmin, 5rem);
+  font-weight: 800;
+}
+.answer {
+  min-width: 4ch;
+  font-size: clamp(2.5rem, 9vmin, 5rem);
+  font-weight: 800;
+  text-align: center;
+  border-bottom: 4px solid var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.message {
+  font-size: 1.25rem;
+  min-height: 1.5em;
+  margin: 0;
+}
+
+/* Number pad */
+.numpad {
+  --key-size: clamp(var(--touch), 13vmin, 96px);
+  display: grid;
+  grid-template-columns: repeat(3, var(--key-size));
+  grid-auto-rows: var(--key-size);
+  gap: 12px;
+}
+.key {
+  border-radius: var(--radius);
+  background: var(--key);
+  font-size: calc(var(--key-size) * 0.42);
+  font-weight: 700;
+  box-shadow: 0 5px 0 var(--key-shadow);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out;
+}
+.key.pressed {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--key-shadow);
+}
+.key.go {
+  background: var(--go);
+  color: #fff;
+  box-shadow: 0 5px 0 #157a59;
+}
+.key.back {
+  color: var(--muted);
+}
+
+/* Landscape: put the pad beside the question */
+@media (orientation: landscape) and (min-width: 700px) {
+  .screen.game {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    justify-items: center;
+    column-gap: 48px;
+  }
+  .screen.game .numpad {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* Tablet check page */
+.check h1 {
+  margin: 0;
+}
+.info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  width: min(92vw, 640px);
+  margin: 0;
+  font-size: 0.95rem;
+  background: #fff;
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.info dt {
+  font-weight: 700;
+}
+.info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.play {
+    animation: none;
+  }
+}
