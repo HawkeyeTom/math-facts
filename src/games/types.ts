@@ -29,4 +29,8 @@ export interface GameModule {
    * Returns a cleanup function the shell calls when leaving the game.
    */
   mount(root: HTMLElement, services: GameServices, finish: (result: RoundResult | null) => void): () => void;
+  /** Add this game's progress and settings to the parent page. */
+  renderParent(root: HTMLElement, services: GameServices): void;
+  /** Saved data with progress cleared and settings kept. */
+  reset(saved: unknown): unknown;
 }

@@ -281,8 +281,9 @@ button,
   gap: 5px;
 }
 .pip {
-  width: 14px;
-  height: 14px;
+  /* Shrinks to fit when a round is longer than 12. */
+  width: min(14px, 230px / var(--n) - 5px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--key-shadow);
 }
@@ -341,6 +342,11 @@ button,
   65% {
     transform: rotate(12deg);
   }
+}
+.clock {
+  min-width: 2.5em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .equation {
   display: flex;
@@ -559,4 +565,210 @@ button,
   .sparks {
     display: none;
   }
+}
+
+/* Parent page. The fact grid uses one hue, light to dark, as the level rises. */
+.hold {
+  position: relative;
+  overflow: hidden;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+}
+.hold i {
+  position: absolute;
+  inset: 0;
+  background: var(--key-shadow);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hold span {
+  position: relative;
+}
+.hold.holding i {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+.parent {
+  width: min(94vw, 720px);
+  margin: 0 auto;
+  padding: 0 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.parent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.parent h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.parent .small-link {
+  align-self: center;
+}
+.panels {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #fff;
+}
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+.panel .row {
+  justify-content: flex-start;
+}
+.btn.small {
+  padding: 0 20px;
+  font-size: 1.1rem;
+  background: var(--bg);
+}
+.btn.danger {
+  background: #c62f3e;
+  box-shadow: 0 5px 0 #8f1d29;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+.stat strong {
+  font-size: 2rem;
+}
+.stat span {
+  color: var(--muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+.key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.key-item .cell {
+  width: 18px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 2px;
+}
+.axis {
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.cell {
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 4px;
+}
+.cell.unseen {
+  box-shadow: inset 0 0 0 1px #cfcadf;
+  background: #fff;
+}
+.cell.l0 {
+  background: #e3ddfb;
+}
+.cell.l1 {
+  background: #c5baf5;
+}
+.cell.l2 {
+  background: #a293ec;
+}
+.cell.l3 {
+  background: #7d6ce3;
+}
+.cell.l4 {
+  background: #5341c9;
+}
+.cell.l5 {
+  background: #2b1d80;
+}
+.cell.chosen {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.detail {
+  min-height: 2.8em;
+  margin: 12px 0 0;
+}
+.tricky {
+  margin: 0;
+  padding-left: 1.6em;
+  line-height: 1.7;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  font-size: 1.1rem;
+}
+.toggle {
+  width: 88px;
+  height: var(--touch);
+  padding: 12px 8px;
+  background: none;
+}
+.toggle i {
+  display: block;
+  height: 40px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 20px, #fff 15px, transparent 16px) #b5b0cc;
+}
+.toggle[aria-checked='true'] i {
+  background: radial-gradient(circle at calc(100% - 20px), #fff 15px, transparent 16px) var(--go);
+}
+.toggle:disabled,
+.step:disabled {
+  opacity: 0.4;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+}
+.stepper strong {
+  min-width: 2.2em;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.step {
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.status {
+  margin: 12px 0 0;
+}
+.confirm {
+  padding: 16px;
+  border-radius: 14px;
+  background: #fdecee;
+}
+.confirm p {
+  margin: 0 0 12px;
 }

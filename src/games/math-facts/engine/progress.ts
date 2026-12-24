@@ -2,7 +2,10 @@
  * What the player knows, fact by fact, and when each fact is due again.
  * Everything here is plain JSON, so the shell can save it as is.
  */
+import { localDay } from '../../../day';
 import { tierOf, type FactKey, type Op } from './facts';
+
+export { localDay };
 
 export const MAX_LEVEL = 5;
 /** At this level and above a fact counts as known. */
@@ -50,13 +53,6 @@ export const emptyProgress = (): Progress => ({
   bossesBeaten: [],
   lastBossDay: '',
 });
-
-/** Calendar days, not 24-hour periods: 4pm today to 3pm tomorrow is one day. */
-export function localDay(now: Date, plusDays = 0): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + plusDays);
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
 
 export function bucketOf(record: FactRecord | undefined): Bucket {
   if (!record) return 'new';

@@ -4,9 +4,11 @@
  */
 import type { GameModule, GameServices } from '../games/types';
 import { mathFacts } from '../games/math-facts';
+import { holdButton } from '../ui/controls';
 import { h, onTap } from '../ui/dom';
 import { createNumPad } from '../ui/numpad';
 import { CREATURES, creatureSvg } from './creatures';
+import { renderParentPage } from './parent';
 import { showHatch } from './hatch';
 import { hatch, stageOf } from './rewards';
 import { createSound } from './sound';
@@ -14,10 +16,11 @@ import { browserStorage, createStore, requestPersistence } from './storage';
 
 const GAMES: Record<string, GameModule> = { [mathFacts.id]: mathFacts };
 
-type Route = { name: 'home' } | { name: 'game'; id: string } | { name: 'check' };
+type Route = { name: 'home' } | { name: 'parent' } | { name: 'game'; id: string } | { name: 'check' };
 
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
+  if (path === 'parent') return { name: 'parent' };
   if (path === 'check') return { name: 'check' };
   const m = /^play\/([\w-]+)$/.exec(path);
   if (m && m[1] && GAMES[m[1]]) return { name: 'game', id: m[1] };
@@ -56,6 +59,8 @@ export function startApp(root: HTMLElement): void {
   root.append(h('header', { class: 'topbar' }, h('span', { class: 'brand' }, 'Math Facts'), muteBtn), main);
 
   let cleanup: (() => void) | null = null;
+  /** Only holding the button opens the parent page; the browser's Back and Forward do not. */
+  let parentOpen = false;
 
   function navigate(hash: string): void {
     if (location.hash !== hash) location.hash = hash;
@@ -66,9 +71,15 @@ export function startApp(root: HTMLElement): void {
     cleanup?.();
     cleanup = null;
     main.replaceChildren();
+    main.scrollTop = 0;
     const route = parseRoute(location.hash);
+    if (route.name === 'parent' && !parentOpen) return navigate('#/');
+    if (route.name !== 'parent') parentOpen = false;
     if (route.name === 'game') cleanup = mountGame(GAMES[route.id]!);
     else if (route.name === 'check') renderCheck();
+    else if (route.name === 'parent') {
+      renderParentPage(main, { store, sound, games: Object.values(GAMES), services: gameServices, onDone: () => navigate('#/') });
+    }
     else renderHome();
   }
 
@@ -102,13 +113,16 @@ export function startApp(root: HTMLElement): void {
       sound.play('tap');
       navigate(`#/play/${mathFacts.id}`);
     });
-    const check = h('a', { class: 'small-link', href: '#/check' }, 'Tablet check');
+    const grownUps = holdButton('Grown-ups: press and hold', 1500, () => {
+      parentOpen = true;
+      navigate('#/parent');
+    });
     main.append(
       h(
         'section',
         { class: 'screen home' },
         renderCollection(),
-        h('div', { class: 'home-actions' }, play, check),
+        h('div', { class: 'home-actions' }, play, grownUps),
       ),
     );
   }

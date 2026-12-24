@@ -125,6 +125,8 @@ export function parseSave(raw: string | null, now: Date): LoadResult {
 export interface Store {
   get(): SaveData;
   update(change: (data: SaveData) => void): void;
+  /** Swap in a whole save, such as a restored backup. */
+  replace(data: SaveData): void;
   /** How the save was found at startup, for the test bench and the parent page. */
   readonly loadStatus: LoadResult['status'];
   /** False if writes fail (e.g. storage disabled); progress then lasts only this visit. */
@@ -168,6 +170,10 @@ export function createStore(backend: StorageLike, now: Date = new Date()): Store
       const next = structuredCloneSafe(data);
       change(next);
       data = next;
+      write();
+    },
+    replace(next) {
+      data = structuredCloneSafe(next);
       write();
     },
     loadStatus: result.status,

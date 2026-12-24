@@ -5,15 +5,12 @@ import { sparks } from '../../ui/effects';
 import { createNumPad } from '../../ui/numpad';
 import { bossSvg, eggSvg } from '../../shell/creatures';
 import { bossName, isBossBeaten } from './engine/boss';
-import { DEFAULT_SETTINGS } from './engine/facts';
-import { emptyProgress, localDay, type Progress } from './engine/progress';
+import { addPlayed, readData, resetData, type MathFactsData } from './data';
+import { localDay } from './engine/progress';
 import { startRound, submit, type Round, type RoundEvent } from './engine/round';
 import { ask, hintFor, type Hint } from './hints';
+import { renderParent } from './parent';
 import { winFor } from './win';
-
-interface MathFactsData {
-  progress: Progress;
-}
 
 const BLANK = '\u00a0';
 const RIGHT_PAUSE_MS = 700;
@@ -22,10 +19,11 @@ const MOVE_ON_PAUSE_MS = 500;
 export const mathFacts: GameModule = {
   id: 'math-facts',
   title: 'Math Facts',
+  renderParent,
+  reset: (saved) => resetData(readData(saved)),
   mount(root, services, finish) {
-    const settings = DEFAULT_SETTINGS;
-    // Older saves may lack progress, or its newer fields.
-    let progress: Progress = { ...emptyProgress(), ...services.loadData<Partial<MathFactsData>>()?.progress };
+    const { settings, ...saved } = readData(services.loadData());
+    let { progress, played } = saved;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const before = progress;
     let round = startRound(progress, settings, new Date(), Math.random);
@@ -40,6 +38,8 @@ export const mathFacts: GameModule = {
 
     const pips = Array.from({ length: settings.roundLength }, () => h('span', { class: 'pip' }));
     const streak = h('div', { class: 'streak' });
+    const clock = h('div', { class: 'clock' });
+    const tick = settings.showTimer ? setInterval(showClock, 250) : undefined;
     const egg = h('div', { class: 'egg' });
     egg.innerHTML = eggSvg(false);
     const boss = h('div', { class: 'boss' });
@@ -73,8 +73,9 @@ export const mathFacts: GameModule = {
           'div',
           { class: 'round-info' },
           egg,
-          h('div', { class: 'pips', 'aria-hidden': 'true' }, ...pips),
+          h('div', { class: 'pips', 'aria-hidden': 'true', style: `--n:${settings.roundLength}` }, ...pips),
           streak,
+          settings.showTimer && clock,
         ),
         h('div', { class: 'equation' }, question, answer),
         message,
@@ -92,6 +93,13 @@ export const mathFacts: GameModule = {
       pad.clear();
       pad.setEnabled(true);
       shownAt = performance.now();
+      showClock();
+    }
+
+    /** Counts up, and stops while an answer is celebrated. */
+    function showClock(): void {
+      if (screen.dataset.phase === 'right' || screen.dataset.phase === 'moving-on') return;
+      clock.textContent = `${Math.floor((performance.now() - shownAt) / 1000)}s`;
     }
 
     function answered(value: number): void {
@@ -119,7 +127,8 @@ export const mathFacts: GameModule = {
       }
 
       // The question is finished: save, celebrate briefly, move on.
-      services.saveData<MathFactsData>({ progress });
+      played = addPlayed(played, localDay(new Date()), performance.now() - shownAt);
+      services.saveData<MathFactsData>({ progress, settings, played });
       pad.setEnabled(false);
       pips[round.turns.length - 1]?.classList.add('on');
       const right = event.type === 'correct';
@@ -153,6 +162,7 @@ export const mathFacts: GameModule = {
 
     return () => {
       clearTimeout(timer);
+      clearInterval(tick);
       root.replaceChildren();
     };
   },
